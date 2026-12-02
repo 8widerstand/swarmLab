@@ -1,0 +1,67 @@
+classDiagram
+    class Simulation {
+        +time: float
+        +dt: float
+        +step()
+        +run(steps: int)
+    }
+    class World {
+        +width: float
+        +height: float
+        +cell_size: float
+        +cell_at(position: Vector2D) Cell
+        +total_cells() int
+    }
+    class Cell {
+        +row: int
+        +col: int
+    }
+    class Vector2D {
+        +x: float
+        +y: float
+    }
+    class Robot {
+        <<abstract>>
+        +id: int
+        +position: Vector2D
+        +velocity: Vector2D
+        +mapped_cells: set~Cell~
+        +move(dt: float)*
+        +map_cell(world: World)
+        +create_message() Message
+        +receive(message: Message)
+    }
+    class SimRobot {
+        +move(dt: float)
+    }
+    class DroneRobot {
+        +move(dt: float)
+    }
+    class Message {
+        +sender_id: int
+        +cells: set~Cell~
+    }
+    class Comms {
+        +range: float
+        +enabled: bool
+        +deliver(robots: list~Robot~)
+    }
+    class Metrics {
+        +coverage: float
+        +mission_time: float
+        +update(robots: list~Robot~, world: World, time: float)
+    }
+
+    Robot <|-- SimRobot : inherits
+    Robot <|-- DroneRobot : inherits
+    Simulation *-- World : owns
+    Simulation *-- Comms : owns
+    Simulation *-- Metrics : owns
+    Simulation o-- "1..*" Robot : contains
+    Robot *-- Vector2D : position, velocity
+    Robot o-- Cell : mapped_cells
+    Robot --> Message : creates
+    Comms --> Message : delivers
+    Comms --> Robot : sends to
+    Metrics --> World : uses
+    World --> Cell : creates
