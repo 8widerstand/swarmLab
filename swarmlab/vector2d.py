@@ -13,6 +13,8 @@ class Vector2D:
         return Vector2D(self.x * k, self.y * k)
 
     def __eq__(self, other):
+        if not isinstance(other, Vector2D):
+            return NotImplemented
         return self.x == other.x and self.y == other.y
 
     def distance_to(self, other):

@@ -31,3 +31,7 @@ def test_operations_do_not_modify_original():
     b = Vector2D(3, 4)
     c = a + b
     assert a == Vector2D(1, 2)
+
+
+def test_vector_is_not_equal_to_other_type():
+    assert Vector2D(1, 2) != 5
