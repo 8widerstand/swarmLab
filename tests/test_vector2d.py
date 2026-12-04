@@ -29,9 +29,13 @@ def test_equal_vectors():
 def test_operations_do_not_modify_original():
     a = Vector2D(1, 2)
     b = Vector2D(3, 4)
-    c = a + b
+    a + b
     assert a == Vector2D(1, 2)
 
 
 def test_vector_is_not_equal_to_other_type():
     assert Vector2D(1, 2) != 5
+
+
+def test_equal_vectors_count_once_in_a_set():
+    assert len({Vector2D(1, 2), Vector2D(1, 2)}) == 1

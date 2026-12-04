@@ -17,5 +17,8 @@ class Vector2D:
             return NotImplemented
         return self.x == other.x and self.y == other.y
 
+    def __hash__(self):
+        return hash((self.x, self.y))
+
     def distance_to(self, other):
         return math.hypot(self.x - other.x, self.y - other.y)

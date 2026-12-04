@@ -32,7 +32,8 @@ def test_cell_at_outside_world_raises_value_error(x, y):
         world.cell_at(Vector2D(x, y))
 
 
-@pytest.mark.parametrize("width, height, cell_size", [(10, 10, 0), (10, 10, -1), (10, 5, 3), (9, 10, 2)])
+@pytest.mark.parametrize("width, height, cell_size", [(10, 10, 0), (10, 10, -1), (10, 5, 3), (9, 10, 2),
+                                                       (0, 0, 1), (-10, 5, 1), (10, 0, 1)])
 def test_invalid_world_size_raises_value_error(width, height, cell_size):
     with pytest.raises(ValueError):
         World(width=width, height=height, cell_size=cell_size)
@@ -41,3 +42,9 @@ def test_invalid_world_size_raises_value_error(width, height, cell_size):
 def test_float_cell_size_is_accepted():
     world = World(width=1, height=1, cell_size=0.1)
     assert world.total_cells() == 100
+
+
+@pytest.mark.parametrize("x, expected_col", [(0.3, 3), (0.6, 6), (0.7, 7), (0.9, 9), (0.25, 2)])
+def test_cell_at_on_float_grid_uses_correct_cell(x, expected_col):
+    world = World(width=1, height=1, cell_size=0.1)
+    assert world.cell_at(Vector2D(x, 0)) == Cell(row=0, col=expected_col)

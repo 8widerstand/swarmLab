@@ -1,3 +1,7 @@
+from dataclasses import FrozenInstanceError
+
+import pytest
+
 from swarmlab.cell import Cell
 
 
@@ -16,3 +20,9 @@ def test_equal_cells_count_once_in_a_set():
 
 def test_cell_is_not_equal_to_other_type():
     assert Cell(1, 2) != 5
+
+
+def test_cell_cannot_be_modified():
+    cell = Cell(1, 2)
+    with pytest.raises(FrozenInstanceError):
+        cell.row = 5
