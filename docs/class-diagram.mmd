@@ -13,12 +13,17 @@ classDiagram
         +total_cells() int
     }
     class Cell {
+        <<frozen>>
         +row: int
         +col: int
     }
     class Vector2D {
+        <<frozen>>
         +x: float
         +y: float
+        +#95;#95;add#95;#95;(other: Vector2D) Vector2D
+        +#95;#95;mul#95;#95;(k: float) Vector2D
+        +distance_to(other: Vector2D) float
     }
     class Robot {
         <<abstract>>
@@ -29,7 +34,7 @@ classDiagram
         +move(dt: float)*
         +map_cell(world: World)
         +create_message() Message
-        +receive(message: Message)
+        +receive_message(message: Message)
     }
     class SimRobot {
         +move(dt: float)
@@ -38,11 +43,12 @@ classDiagram
         +move(dt: float)
     }
     class Message {
+        <<frozen>>
         +sender_id: int
-        +cells: set~Cell~
+        +cells: frozenset~Cell~
     }
     class Comms {
-        +range: float
+        +comm_range: float
         +enabled: bool
         +deliver(robots: list~Robot~)
     }
@@ -60,8 +66,9 @@ classDiagram
     Simulation o-- "1..*" Robot : contains
     Robot *-- Vector2D : position, velocity
     Robot o-- Cell : mapped_cells
-    Robot --> Message : creates
+    Robot --> Message : creates, receives
+    Robot --> World : asks cell
     Comms --> Message : delivers
-    Comms --> Robot : sends to
+    Comms --> Robot : sends to, if in comm_range
     Metrics --> World : uses
     World --> Cell : creates

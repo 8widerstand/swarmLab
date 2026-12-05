@@ -2,6 +2,7 @@ from abc import ABC, abstractmethod
 from swarmlab.cell import Cell
 from swarmlab.vector2d import Vector2D
 from swarmlab.world import World
+from swarmlab.message import Message
 
 
 class Robot(ABC):
@@ -21,3 +22,9 @@ class Robot(ABC):
     def map_cell(self, world: World):
         cell = world.cell_at(self.position)
         self.mapped_cells.add(cell)
+
+    def create_message(self) -> Message:
+        return Message(self.robot_id, frozenset(self.mapped_cells))
+
+    def receive_message(self, message: Message):
+        self.mapped_cells.update(message.cells)
