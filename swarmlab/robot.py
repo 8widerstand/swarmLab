@@ -1,13 +1,14 @@
 from abc import ABC, abstractmethod
+from swarmlab.cell import Cell
 from swarmlab.vector2d import Vector2D
 from swarmlab.world import World
 
 
 class Robot(ABC):
-    def __init__(self, robot_id, position: Vector2D, velocity: Vector2D | None = None):
+    def __init__(self, robot_id: int, position: Vector2D, velocity: Vector2D | None = None):
         self.robot_id = robot_id
         self.position = position
-        self.mapped_cells = set()
+        self.mapped_cells: set[Cell] = set()
         if velocity is None:
             self.velocity = Vector2D(0, 0)
         else:
@@ -18,6 +19,5 @@ class Robot(ABC):
         pass
 
     def map_cell(self, world: World):
-        position = self.position
-        cell = world.cell_at(position)
+        cell = world.cell_at(self.position)
         self.mapped_cells.add(cell)

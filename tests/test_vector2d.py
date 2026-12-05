@@ -1,3 +1,7 @@
+from dataclasses import FrozenInstanceError
+
+import pytest
+
 from swarmlab.vector2d import Vector2D
 
 
@@ -39,3 +43,9 @@ def test_vector_is_not_equal_to_other_type():
 
 def test_equal_vectors_count_once_in_a_set():
     assert len({Vector2D(1, 2), Vector2D(1, 2)}) == 1
+
+
+def test_vector_cannot_be_modified():
+    v = Vector2D(1, 2)
+    with pytest.raises(FrozenInstanceError):
+        v.x = 5

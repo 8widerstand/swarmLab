@@ -51,3 +51,11 @@ def test_robots_do_not_share_mapped_cells():
     robot_b = SimRobot(robot_id=2, position=Vector2D(0, 0))
     robot_a.map_cell(world)
     assert robot_b.mapped_cells == set()
+
+
+def test_map_cell_after_move_maps_new_cell():
+    world = World(width=10, height=5, cell_size=1)
+    robot = SimRobot(robot_id=1, position=Vector2D(0.5, 0.5), velocity=Vector2D(1, 0))
+    robot.move(1)
+    robot.map_cell(world)
+    assert Cell(row=0, col=1) in robot.mapped_cells
