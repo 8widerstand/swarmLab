@@ -53,8 +53,9 @@ classDiagram
         +deliver(robots: list~Robot~)
     }
     class Metrics {
+        +target_coverage: float
         +coverage: float
-        +mission_time: float
+        +mission_time: float | None
         +update(robots: list~Robot~, world: World, time: float)
     }
 
