@@ -6,7 +6,7 @@ from swarmlab.metrics import Metrics
 
 
 class Simulation:
-    def __init__(self, robots: list[Robot], world: World, comms: Comms, metrics: Metrics, dt: float = 1.0):
+    def __init__(self, world: World, robots: list[Robot], comms: Comms, metrics: Metrics, dt: float = 1.0):
         self.robots = robots
         self.world = world
         self.comms = comms
@@ -15,6 +15,12 @@ class Simulation:
             raise ValueError("dt must be positive")
         if len(self.robots) == 0:
             raise ValueError("The list of robots must not be empty")
+        # A step of at least half the world could bounce a robot back and forth in place forever.
+        for robot in self.robots:
+            if not world.contains(robot.position):
+                raise ValueError(f"Robot {robot.robot_id} starts outside the world")
+            if abs(robot.velocity.x) * dt >= world.width / 2 or abs(robot.velocity.y) * dt >= world.height / 2:
+                raise ValueError(f"Robot {robot.robot_id} moves too far in one step: reduce its speed or dt")
         self.dt = dt
         self.time = 0.0
 
@@ -34,6 +40,8 @@ class Simulation:
         self.metrics.update(self.robots, self.world, self.time)
 
     def run(self, max_steps: int):
+        if not isinstance(max_steps, int) or max_steps < 0:
+            raise ValueError("max_steps must be a non-negative integer")
         for _ in range(max_steps):
             if self.metrics.mission_time is not None:
                 break
@@ -42,8 +50,8 @@ class Simulation:
 
 def _bounce_robot(robot: Robot, world: World, old_position: Vector2D):
     if not world.contains(robot.position):
-        if not 0 <= robot.position.x < world.width:
+        if not world.contains_x(robot.position.x):
             robot.velocity = Vector2D(-robot.velocity.x, robot.velocity.y)
-        if not 0 <= robot.position.y < world.height:
+        if not world.contains_y(robot.position.y):
             robot.velocity = Vector2D(robot.velocity.x, -robot.velocity.y)
         robot.position = old_position

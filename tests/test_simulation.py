@@ -15,7 +15,7 @@ def world():
 
 
 def make_simulation(world, robots, comm_range=3, enabled=True, dt=1.0, target_coverage=1.0):
-    return Simulation(robots, world, Comms(comm_range=comm_range, enabled=enabled),
+    return Simulation(world, robots, Comms(comm_range=comm_range, enabled=enabled),
                       Metrics(target_coverage=target_coverage), dt=dt)
 
 
@@ -24,6 +24,27 @@ def test_invalid_dt_raises_value_error(world, dt):
     robot = SimRobot(robot_id=1, position=Vector2D(0.5, 0.5))
     with pytest.raises(ValueError):
         make_simulation(world, [robot], dt=dt)
+
+
+@pytest.mark.parametrize("velocity, dt", [(Vector2D(6, 0), 1), (Vector2D(0, 5), 1), (Vector2D(2, 0), 2.5)])
+def test_step_of_half_world_or_more_raises_value_error(world, velocity, dt):
+    robot = SimRobot(robot_id=1, position=Vector2D(5.5, 5.5), velocity=velocity)
+    with pytest.raises(ValueError):
+        make_simulation(world, [robot], dt=dt)
+
+
+def test_robot_starting_outside_world_raises_value_error(world):
+    robot = SimRobot(robot_id=3, position=Vector2D(10, 0.5))
+    with pytest.raises(ValueError, match="Robot 3"):
+        make_simulation(world, [robot])
+
+
+@pytest.mark.parametrize("max_steps", [-1, 2.5])
+def test_invalid_max_steps_raises_value_error(world, max_steps):
+    robot = SimRobot(robot_id=1, position=Vector2D(0.5, 0.5))
+    sim = make_simulation(world, [robot])
+    with pytest.raises(ValueError):
+        sim.run(max_steps)
 
 
 def test_empty_robot_list_raises_value_error(world):
@@ -85,6 +106,7 @@ def test_robot_bounces_on_each_border(world, position, velocity, bounced_velocit
     sim.step()
     assert robot.position == position
     assert robot.velocity == bounced_velocity
+    assert robot.mapped_cells == {world.cell_at(position)}
 
 
 def test_robot_moves_back_after_bounce(world):
@@ -129,7 +151,7 @@ def test_run_stops_early_when_target_is_reached():
 
 def test_run_does_nothing_when_mission_is_already_done_at_start():
     tiny_world = World(width=1, height=1, cell_size=1)
-    robot = SimRobot(robot_id=1, position=Vector2D(0.5, 0.5), velocity=Vector2D(1, 0))
+    robot = SimRobot(robot_id=1, position=Vector2D(0.5, 0.5))
     sim = make_simulation(tiny_world, [robot])
     sim.run(5)
     assert sim.metrics.mission_time == 0

@@ -32,7 +32,13 @@ class World:
         return cols * rows
 
     def contains(self, position: Vector2D) -> bool:
-        return 0 <= position.x < self.width and 0 <= position.y < self.height
+        return self.contains_x(position.x) and self.contains_y(position.y)
+
+    def contains_x(self, x: float) -> bool:
+        return 0 <= x < self.width
+
+    def contains_y(self, y: float) -> bool:
+        return 0 <= y < self.height
 
 
 def _is_multiple(value, step):
