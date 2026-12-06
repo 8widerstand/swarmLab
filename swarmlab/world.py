@@ -31,6 +31,9 @@ class World:
         rows = round(self.height / self.cell_size)
         return cols * rows
 
+    def contains(self, position: Vector2D) -> bool:
+        return 0 <= position.x < self.width and 0 <= position.y < self.height
+
 
 def _is_multiple(value, step):
     n = value / step

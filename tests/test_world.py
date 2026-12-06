@@ -44,6 +44,18 @@ def test_float_cell_size_is_accepted():
     assert world.total_cells() == 100
 
 
+@pytest.mark.parametrize("x, y", [(0, 0), (9.9, 4.9), (5, 2.5)])
+def test_contains_position_inside_world(x, y):
+    world = World(width=10, height=5, cell_size=1)
+    assert world.contains(Vector2D(x, y))
+
+
+@pytest.mark.parametrize("x, y", [(-0.1, 2), (10, 2), (2, -0.1), (2, 5)])
+def test_does_not_contain_position_outside_world(x, y):
+    world = World(width=10, height=5, cell_size=1)
+    assert not world.contains(Vector2D(x, y))
+
+
 @pytest.mark.parametrize("x, expected_col", [(0.3, 3), (0.6, 6), (0.7, 7), (0.9, 9), (0.25, 2)])
 def test_cell_at_on_float_grid_uses_correct_cell(x, expected_col):
     world = World(width=1, height=1, cell_size=0.1)
