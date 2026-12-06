@@ -2,8 +2,9 @@ classDiagram
     class Simulation {
         +time: float
         +dt: float
+        +Simulation(world: World, robots: list~Robot~, comms: Comms, metrics: Metrics, dt: float)
         +step()
-        +run(steps: int)
+        +run(max_steps: int)
     }
     class World {
         +width: float
@@ -11,6 +12,9 @@ classDiagram
         +cell_size: float
         +cell_at(position: Vector2D) Cell
         +total_cells() int
+        +contains(position: Vector2D) bool
+        +contains_x(x: float) bool
+        +contains_y(y: float) bool
     }
     class Cell {
         <<frozen>>

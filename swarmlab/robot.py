@@ -10,6 +10,7 @@ class Robot(ABC):
         self.robot_id = robot_id
         self.position = position
         self.mapped_cells: set[Cell] = set()
+        self.velocity: Vector2D
         if velocity is None:
             self.velocity = Vector2D(0, 0)
         else:

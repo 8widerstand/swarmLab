@@ -1,0 +1,57 @@
+from swarmlab.world import World
+from swarmlab.robot import Robot
+from swarmlab.comms import Comms
+from swarmlab.vector2d import Vector2D
+from swarmlab.metrics import Metrics
+
+
+class Simulation:
+    def __init__(self, world: World, robots: list[Robot], comms: Comms, metrics: Metrics, dt: float = 1.0):
+        self.robots = robots
+        self.world = world
+        self.comms = comms
+        self.metrics = metrics
+        if dt <= 0:
+            raise ValueError("dt must be positive")
+        if len(self.robots) == 0:
+            raise ValueError("The list of robots must not be empty")
+        # A step of at least half the world could bounce a robot back and forth in place forever.
+        for robot in self.robots:
+            if not world.contains(robot.position):
+                raise ValueError(f"Robot {robot.robot_id} starts outside the world")
+            if abs(robot.velocity.x) * dt >= world.width / 2 or abs(robot.velocity.y) * dt >= world.height / 2:
+                raise ValueError(f"Robot {robot.robot_id} moves too far in one step: reduce its speed or dt")
+        self.dt = dt
+        self.time = 0.0
+
+        for robot in self.robots:
+            robot.map_cell(self.world)
+
+        self.metrics.update(self.robots, self.world, self.time)
+
+    def step(self):
+        for robot in self.robots:
+            old_position = robot.position
+            robot.move(self.dt)
+            _bounce_robot(robot, self.world, old_position)
+            robot.map_cell(self.world)
+        self.comms.deliver(self.robots)
+        self.time += self.dt
+        self.metrics.update(self.robots, self.world, self.time)
+
+    def run(self, max_steps: int):
+        if not isinstance(max_steps, int) or max_steps < 0:
+            raise ValueError("max_steps must be a non-negative integer")
+        for _ in range(max_steps):
+            if self.metrics.mission_time is not None:
+                break
+            self.step()
+
+
+def _bounce_robot(robot: Robot, world: World, old_position: Vector2D):
+    if not world.contains(robot.position):
+        if not world.contains_x(robot.position.x):
+            robot.velocity = Vector2D(-robot.velocity.x, robot.velocity.y)
+        if not world.contains_y(robot.position.y):
+            robot.velocity = Vector2D(robot.velocity.x, -robot.velocity.y)
+        robot.position = old_position
