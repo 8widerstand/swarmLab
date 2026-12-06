@@ -5,8 +5,8 @@ from swarmlab.cell import Cell
 
 class Metrics:
     def __init__(self, target_coverage: float = 1.0):
-        if target_coverage <= 0 or target_coverage > 1:
-            raise ValueError("target_coverage must be between 0 and 1")
+        if not 0 < target_coverage <= 1:
+            raise ValueError("target_coverage must be greater than 0 and at most 1")
         self.target_coverage = target_coverage
         self.coverage: float = 0.0
         self.mission_time: float | None = None
