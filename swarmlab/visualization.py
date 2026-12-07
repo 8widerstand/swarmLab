@@ -53,6 +53,8 @@ class SimulationView:
             self.fig,
             self.update,
             frames=self._frames(max_steps),
+            # Without init_func, the first draw would call update() and skip the t = 0 state.
+            init_func=lambda: (self.image, self.points),
             interval=interval_ms,
             repeat=False,
             cache_frame_data=False,

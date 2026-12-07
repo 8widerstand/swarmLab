@@ -1,6 +1,7 @@
 import matplotlib
 matplotlib.use("Agg")
 
+import matplotlib.pyplot as plt
 import numpy as np
 import pytest
 from matplotlib.animation import FuncAnimation
@@ -16,6 +17,13 @@ from swarmlab.world import World
 
 # animate() builds a FuncAnimation that is never shown in these headless tests.
 pytestmark = pytest.mark.filterwarnings("ignore:Animation was deleted without rendering")
+
+
+@pytest.fixture(autouse=True)
+def close_figures():
+    """Close every figure a test opened, so figures don't pile up across the run."""
+    yield
+    plt.close("all")
 
 
 @pytest.fixture
@@ -73,6 +81,13 @@ def test_update_advances_simulation_and_redraws(world):
 def test_animate_returns_func_animation(view):
     animation = view.animate(10)
     assert isinstance(animation, FuncAnimation)
+
+
+def test_first_draw_shows_start_state_without_stepping(view):
+    animation = view.animate(5)
+    view.fig.canvas.draw()
+    assert view.simulation.time == 0
+    assert animation is not None
 
 
 def test_frames_stop_after_max_steps(view):
