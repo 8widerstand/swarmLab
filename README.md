@@ -67,8 +67,29 @@ The diagram source is in [docs/class-diagram.mmd](docs/class-diagram.mmd). After
 
 ## 7. Workflow
 
-- Each task is a GitHub Issue with acceptance criteria.
-- One branch per issue (`feature/<issue-number>-<short-name>`), merged into `main` through a pull request.
+Setup (once):
+
+```powershell
+python -m venv .venv
+.venv\Scripts\python -m pip install -r requirements.txt
+.venv\Scripts\python -m pip install -e .
+```
+
+Run the tests and the demo:
+
+```powershell
+.venv\Scripts\python -m pytest
+.venv\Scripts\python examples/demo_animation.py
+```
+
+Development process:
+
+- Each task is a ticket `SL-<n>` in JIRA format (type, requirement, tasks, acceptance criteria, out of scope).
+- One branch per ticket, named `<type>/SL-<n>-<short-name>` (e.g. `feat/SL-7-simulation`, `fix/SL-9-vector-rmul`).
+- Tests first (TDD), then the implementation.
+- Commits follow [Conventional Commits](https://www.conventionalcommits.org/) (`feat`, `fix`, `docs`, `test`, `refactor`, `chore`).
+- Every branch is merged into `main` through a pull request whose acceptance criteria are all checked, then deleted.
+- The UML diagram is updated whenever the design changes.
 
 ## License
 

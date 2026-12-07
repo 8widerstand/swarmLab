@@ -67,6 +67,15 @@ classDiagram
         <<module>>
         +create_random_robots(number: int, world: World, speed: float, seed: int) list~SimRobot~
     }
+    class SimulationView {
+        +simulation: Simulation
+        +update(frame: int)
+        +animate(max_steps: int, interval_ms: int) FuncAnimation
+    }
+    class visualization {
+        <<module>>
+        +coverage_grid(robots: list~Robot~, world: World) ndarray
+    }
 
     Robot <|-- SimRobot : inherits
     Robot <|-- DroneRobot : inherits
@@ -83,3 +92,5 @@ classDiagram
     Metrics --> World : uses
     World --> Cell : creates
     scenario ..> SimRobot : creates
+    SimulationView --> Simulation : displays
+    SimulationView ..> visualization : uses coverage_grid
