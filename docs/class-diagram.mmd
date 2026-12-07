@@ -62,6 +62,10 @@ classDiagram
         +mission_time: float | None
         +update(robots: list~Robot~, world: World, time: float)
     }
+    class scenario {
+        <<module>>
+        +create_random_robots(number: int, world: World, speed: float, seed: int) list~SimRobot~
+    }
 
     Robot <|-- SimRobot : inherits
     Robot <|-- DroneRobot : inherits
@@ -77,3 +81,4 @@ classDiagram
     Comms --> Robot : sends to, if in comm_range
     Metrics --> World : uses
     World --> Cell : creates
+    scenario ..> SimRobot : creates
