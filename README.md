@@ -82,8 +82,14 @@ Run the tests and the demo:
 .venv\Scripts\python examples/demo_animation.py
 ```
 
-- Each task is a GitHub Issue with acceptance criteria.
-- One branch per issue (`feature/<issue-number>-<short-name>`), merged into `main` through a pull request.
+Development process:
+
+- Each task is a ticket `SL-<n>` in JIRA format (type, requirement, tasks, acceptance criteria, out of scope).
+- One branch per ticket, named `<type>/SL-<n>-<short-name>` (e.g. `feat/SL-7-simulation`, `fix/SL-9-vector-rmul`).
+- Tests first (TDD), then the implementation.
+- Commits follow [Conventional Commits](https://www.conventionalcommits.org/) (`feat`, `fix`, `docs`, `test`, `refactor`, `chore`).
+- Every branch is merged into `main` through a pull request whose acceptance criteria are all checked, then deleted.
+- The UML diagram is updated whenever the design changes.
 
 ## License
 
