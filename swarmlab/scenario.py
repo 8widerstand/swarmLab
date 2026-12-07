@@ -8,7 +8,7 @@ from swarmlab.world import World
 
 def create_random_robots(number: int, world: World, speed: float, seed: int) -> list[SimRobot]:
     robots = []
-    _validate_parameters(number, speed)
+    _validate_parameters(number, speed, seed)
 
     random_number = random.Random(seed)
     for robot_id in range(number):
@@ -20,14 +20,16 @@ def create_random_robots(number: int, world: World, speed: float, seed: int) -> 
     return robots
 
 
-def _create_random_position(random_number: random.Random, world: World):
+def _create_random_position(random_number: random.Random, world: World) -> Vector2D:
     x_position = random_number.random() * world.width
     y_position = random_number.random() * world.height
     return Vector2D(x_position, y_position)
 
 
-def _validate_parameters(number: int, speed: float):
-    if number <= 0:
-        raise ValueError(f"Number of robots is {number} but should be greater than 0")
-    if speed < 0:
+def _validate_parameters(number: int, speed: float, seed: int):
+    if not isinstance(number, int) or number <= 0:
+        raise ValueError(f"Number of robots is {number} but should be an integer greater than 0")
+    if not speed >= 0:
         raise ValueError(f"Speed is {speed} but must not be negative")
+    if seed is None:
+        raise ValueError("A seed is required so that the scenario is reproducible")

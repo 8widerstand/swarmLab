@@ -54,7 +54,7 @@ def test_zero_speed_robots_do_not_move(world):
     assert [robot.position for robot in robots] == start
 
 
-@pytest.mark.parametrize("number, speed", [(0, 1), (-3, 1), (5, -0.5)])
+@pytest.mark.parametrize("number, speed", [(0, 1), (-3, 1), (5, -0.5), (5, float("nan")), (10.0, 1)])
 def test_invalid_parameters_raise_value_error(world, number, speed):
     with pytest.raises(ValueError):
         create_random_robots(number, world, speed=speed, seed=0)
@@ -63,5 +63,12 @@ def test_invalid_parameters_raise_value_error(world, number, speed):
 def test_simulation_runs_with_random_robots(world):
     robots = create_random_robots(100, world, speed=1, seed=0)
     sim = Simulation(world, robots, Comms(comm_range=3), Metrics(), dt=1.0)
+    start_coverage = sim.metrics.coverage
     sim.run(50)
-    assert sim.time > 0
+    assert sim.time == 50 or sim.metrics.mission_time is not None
+    assert sim.metrics.coverage > start_coverage
+
+
+def test_missing_seed_raises_value_error(world):
+    with pytest.raises(ValueError):
+        create_random_robots(5, world, speed=1, seed=None)
