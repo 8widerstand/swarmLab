@@ -1,4 +1,5 @@
 from dataclasses import FrozenInstanceError
+from fractions import Fraction
 
 import pytest
 
@@ -17,6 +18,34 @@ def test_multiply_by_scalar():
     scalar = 0.5
     result = a * scalar
     assert result == Vector2D(1, 1)
+
+
+@pytest.mark.parametrize("flag", [True, False])
+def test_multiplying_by_a_bool_raises_type_error(flag):
+    with pytest.raises(TypeError):
+        Vector2D(1, 2) * flag
+    with pytest.raises(TypeError):
+        flag * Vector2D(1, 2)
+
+
+def test_adding_a_number_raises_type_error():
+    with pytest.raises(TypeError):
+        Vector2D(1, 2) + 5
+
+
+def test_scalar_on_the_left_multiplies_vector():
+    assert 0.5 * Vector2D(2, 4) == Vector2D(1, 2)
+
+
+@pytest.mark.parametrize("k", [3, 0.5, 0, -2, Fraction(1, 2)])
+def test_multiplication_by_scalar_is_commutative(k):
+    v = Vector2D(1.5, -2)
+    assert k * v == v * k
+
+
+def test_vector_times_vector_raises_type_error():
+    with pytest.raises(TypeError):
+        Vector2D(1, 2) * Vector2D(3, 4)
 
 
 def test_distance_to():
