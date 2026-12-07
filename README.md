@@ -67,6 +67,21 @@ The diagram source is in [docs/class-diagram.mmd](docs/class-diagram.mmd). After
 
 ## 7. Workflow
 
+Setup (once):
+
+```powershell
+python -m venv .venv
+.venv\Scripts\python -m pip install -r requirements.txt
+.venv\Scripts\python -m pip install -e .
+```
+
+Run the tests and the demo:
+
+```powershell
+.venv\Scripts\python -m pytest
+.venv\Scripts\python examples/demo_animation.py
+```
+
 - Each task is a GitHub Issue with acceptance criteria.
 - One branch per issue (`feature/<issue-number>-<short-name>`), merged into `main` through a pull request.
 
