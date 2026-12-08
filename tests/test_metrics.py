@@ -91,6 +91,52 @@ def test_lower_target_ends_mission_earlier(world):
     assert metrics.mission_time == 3
 
 
+def test_new_metrics_start_with_no_knowledge():
+    metrics = Metrics()
+    assert metrics.knowledge == 0.0
+    assert metrics.knowledge_time is None
+
+
+def test_knowledge_is_average_share_of_map_known_per_robot():
+    world = World(width=10, height=1, cell_size=1)  # 10 cells
+    a = make_robot(world, 1, (0.5, 0.5), (1.5, 0.5))  # knows 2 cells
+    b = make_robot(world, 2, (0.5, 0.5), (1.5, 0.5), (2.5, 0.5), (3.5, 0.5))  # knows 4 cells
+    metrics = Metrics()
+    metrics.update([a, b], world, time=1)
+    assert metrics.knowledge == pytest.approx(0.3)  # (2 + 4) / 2 robots / 10 cells
+
+
+def test_knowledge_equals_coverage_when_robots_know_the_same_cells(world):
+    a = make_robot(world, 1, (0.5, 0.5), (1.5, 0.5))
+    b = make_robot(world, 2, (0.5, 0.5), (1.5, 0.5))
+    metrics = Metrics()
+    metrics.update([a, b], world, time=1)
+    assert metrics.knowledge == pytest.approx(metrics.coverage)
+
+
+def test_knowledge_is_lower_than_coverage_when_robots_know_different_cells(world):
+    a = make_robot(world, 1, (0.5, 0.5))
+    b = make_robot(world, 2, (1.5, 0.5))
+    metrics = Metrics()
+    metrics.update([a, b], world, time=1)
+    assert metrics.coverage == pytest.approx(0.5)
+    assert metrics.knowledge == pytest.approx(0.25)
+
+
+def test_knowledge_time_is_recorded_once_when_target_is_reached(world):
+    a = make_robot(world, 1, (0.5, 0.5))
+    b = make_robot(world, 2, (1.5, 0.5))
+    metrics = Metrics(target_coverage=0.5)
+    metrics.update([a, b], world, time=1)
+    assert metrics.knowledge_time is None  # knowledge = 0.25
+    a.receive_message(b.create_message())
+    b.receive_message(a.create_message())
+    metrics.update([a, b], world, time=2)
+    assert metrics.knowledge_time == 2  # knowledge = 0.5
+    metrics.update([a, b], world, time=3)
+    assert metrics.knowledge_time == 2
+
+
 @pytest.mark.parametrize("target", [0, -0.5, 1.5, float("nan")])
 def test_invalid_target_coverage_raises_value_error(target):
     with pytest.raises(ValueError):
