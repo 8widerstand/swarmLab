@@ -23,12 +23,15 @@ class Metrics:
                 total_mapped_cells.add(mapped_cell)
 
         self.coverage = len(total_mapped_cells) / world.total_cells()
-        self.knowledge = total_known / (len(robots) * world.total_cells())
+        self.knowledge = total_known / (len(robots) * world.total_cells()) if robots else 0.0
 
         if self.coverage >= self.target_coverage:
             if self.mission_time is None:
                 self.mission_time = time
 
+        # knowledge shares the target_coverage threshold. Since knowledge <= coverage,
+        # Simulation.run() (which stops at mission_time) usually ends before
+        # knowledge_time is reached: call step() in your own loop to measure it.
         if self.knowledge >= self.target_coverage:
             if self.knowledge_time is None:
                 self.knowledge_time = time

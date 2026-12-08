@@ -97,6 +97,13 @@ def test_new_metrics_start_with_no_knowledge():
     assert metrics.knowledge_time is None
 
 
+def test_update_with_no_robots_gives_zero_knowledge(world):
+    metrics = Metrics()
+    metrics.update([], world, time=0)
+    assert metrics.coverage == 0.0
+    assert metrics.knowledge == 0.0
+
+
 def test_knowledge_is_average_share_of_map_known_per_robot():
     world = World(width=10, height=1, cell_size=1)  # 10 cells
     a = make_robot(world, 1, (0.5, 0.5), (1.5, 0.5))  # knows 2 cells
