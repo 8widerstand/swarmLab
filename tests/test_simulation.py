@@ -3,6 +3,7 @@ import pytest
 from swarmlab.cell import Cell
 from swarmlab.comms import Comms
 from swarmlab.metrics import Metrics
+from swarmlab.scenario import create_random_robots
 from swarmlab.sim_robot import SimRobot
 from swarmlab.simulation import Simulation
 from swarmlab.vector2d import Vector2D
@@ -156,3 +157,17 @@ def test_run_does_nothing_when_mission_is_already_done_at_start():
     sim.run(5)
     assert sim.metrics.mission_time == 0
     assert sim.time == 0
+
+
+def test_comms_increase_knowledge_but_not_coverage(world):
+    def run(enabled):
+        robots = create_random_robots(10, world, speed=1.0, seed=42)
+        simulation = make_simulation(world, robots, comm_range=20, enabled=enabled)
+        for _ in range(10):
+            simulation.step()
+        return simulation.metrics
+
+    with_comms = run(enabled=True)
+    without_comms = run(enabled=False)
+    assert with_comms.coverage == pytest.approx(without_comms.coverage)
+    assert with_comms.knowledge > without_comms.knowledge
