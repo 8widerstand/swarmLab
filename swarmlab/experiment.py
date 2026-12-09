@@ -1,0 +1,63 @@
+import csv
+from pathlib import Path
+
+from swarmlab.comms import Comms
+from swarmlab.metrics import Metrics
+from swarmlab.scenario import create_random_robots
+from swarmlab.simulation import Simulation
+from swarmlab.world import World
+
+CSV_FIELDS = ["num_robots", "comms", "seed", "coverage", "knowledge",
+              "mission_time", "knowledge_time", "steps"]
+
+
+def run_trial(num_robots: int, comms_enabled: bool, seed: int, world: World,
+              speed: float = 1.0, comm_range: float = 3.0, dt: float = 1.0,
+              max_steps: int = 200, target: float = 0.8) -> dict:
+    if not isinstance(max_steps, int) or max_steps < 0:
+        raise ValueError("max_steps must be a non-negative integer")
+
+    robots = create_random_robots(num_robots, world, speed, seed)
+    simulation = Simulation(world, robots, Comms(comm_range, enabled=comms_enabled),
+                            Metrics(target_coverage=target), dt=dt)
+
+    # Simulation.run() stops at mission_time, which comes before knowledge_time,
+    # so we step ourselves until the knowledge target is reached.
+    knowledge_history = [simulation.metrics.knowledge]
+    steps = 0
+    while steps < max_steps and simulation.metrics.knowledge_time is None:
+        simulation.step()
+        knowledge_history.append(simulation.metrics.knowledge)
+        steps += 1
+
+    metrics = simulation.metrics
+    return {
+        "num_robots": num_robots,
+        "comms": comms_enabled,
+        "seed": seed,
+        "coverage": metrics.coverage,
+        "knowledge": metrics.knowledge,
+        "mission_time": metrics.mission_time,
+        "knowledge_time": metrics.knowledge_time,
+        "steps": steps,
+        "knowledge_history": knowledge_history,
+    }
+
+
+def run_experiment(robot_counts: list[int], seeds: list[int], world: World, **params) -> list[dict]:
+    results = []
+    for num_robots in robot_counts:
+        for comms_enabled in (False, True):
+            for seed in seeds:
+                results.append(run_trial(num_robots, comms_enabled, seed, world, **params))
+    return results
+
+
+def save_csv(results: list[dict], path) -> None:
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "w", newline="") as file:
+        # extrasaction="ignore" drops knowledge_history; None is written as an empty cell.
+        writer = csv.DictWriter(file, fieldnames=CSV_FIELDS, extrasaction="ignore")
+        writer.writeheader()
+        writer.writerows(results)
