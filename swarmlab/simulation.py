@@ -15,7 +15,6 @@ class Simulation:
             raise ValueError("dt must be positive")
         if len(self.robots) == 0:
             raise ValueError("The list of robots must not be empty")
-        # A step of at least half the world could bounce a robot back and forth in place forever.
         for robot in self.robots:
             if not world.contains(robot.position):
                 raise ValueError(f"Robot {robot.robot_id} starts outside the world")

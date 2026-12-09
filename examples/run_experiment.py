@@ -14,7 +14,6 @@ DT = 0.5
 
 
 def pad(histories: list[list[float]]) -> np.ndarray:
-    """Make all histories the same length by repeating each one's last value."""
     length = max(len(history) for history in histories)
     return np.array([history + [history[-1]] * (length - len(history)) for history in histories])
 

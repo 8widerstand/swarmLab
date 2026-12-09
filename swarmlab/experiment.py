@@ -21,8 +21,6 @@ def run_trial(num_robots: int, comms_enabled: bool, seed: int, world: World,
     simulation = Simulation(world, robots, Comms(comm_range, enabled=comms_enabled),
                             Metrics(target_coverage=target), dt=dt)
 
-    # Simulation.run() stops at mission_time, which comes before knowledge_time,
-    # so we step ourselves until the knowledge target is reached.
     knowledge_history = [simulation.metrics.knowledge]
     steps = 0
     while steps < max_steps and simulation.metrics.knowledge_time is None:
@@ -57,7 +55,6 @@ def save_csv(results: list[dict], path) -> None:
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     with open(path, "w", newline="") as file:
-        # extrasaction="ignore" drops knowledge_history; None is written as an empty cell.
         writer = csv.DictWriter(file, fieldnames=CSV_FIELDS, extrasaction="ignore")
         writer.writeheader()
         writer.writerows(results)
