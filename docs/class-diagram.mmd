@@ -69,6 +69,12 @@ classDiagram
         <<module>>
         +create_random_robots(number: int, world: World, speed: float, seed: int) list~SimRobot~
     }
+    class experiment {
+        <<module>>
+        +run_trial(num_robots: int, comms_enabled: bool, seed: int, world: World, ...) dict
+        +run_experiment(robot_counts: list~int~, seeds: list~int~, world: World, ...) list~dict~
+        +save_csv(results: list~dict~, path)
+    }
     class SimulationView {
         +simulation: Simulation
         +update(frame: int)
@@ -94,5 +100,7 @@ classDiagram
     Metrics --> World : uses
     World --> Cell : creates
     scenario ..> SimRobot : creates
+    experiment ..> scenario : uses create_random_robots
+    experiment ..> Simulation : runs step()
     SimulationView --> Simulation : displays
     SimulationView ..> visualization : uses coverage_grid

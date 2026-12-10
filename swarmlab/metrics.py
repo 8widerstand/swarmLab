@@ -29,9 +29,6 @@ class Metrics:
             if self.mission_time is None:
                 self.mission_time = time
 
-        # knowledge shares the target_coverage threshold. Since knowledge <= coverage,
-        # Simulation.run() (which stops at mission_time) usually ends before
-        # knowledge_time is reached: call step() in your own loop to measure it.
         if self.knowledge >= self.target_coverage:
             if self.knowledge_time is None:
                 self.knowledge_time = time

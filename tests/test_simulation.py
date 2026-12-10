@@ -40,7 +40,7 @@ def test_robot_starting_outside_world_raises_value_error(world):
         make_simulation(world, [robot])
 
 
-@pytest.mark.parametrize("max_steps", [-1, 2.5])
+@pytest.mark.parametrize("max_steps", [-1, 2.5, True])
 def test_invalid_max_steps_raises_value_error(world, max_steps):
     robot = SimRobot(robot_id=1, position=Vector2D(0.5, 0.5))
     sim = make_simulation(world, [robot])
