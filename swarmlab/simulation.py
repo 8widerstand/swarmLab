@@ -39,7 +39,7 @@ class Simulation:
         self.metrics.update(self.robots, self.world, self.time)
 
     def run(self, max_steps: int):
-        if not isinstance(max_steps, int) or max_steps < 0:
+        if not isinstance(max_steps, int) or isinstance(max_steps, bool) or max_steps < 0:
             raise ValueError("max_steps must be a non-negative integer")
         for _ in range(max_steps):
             if self.metrics.mission_time is not None:

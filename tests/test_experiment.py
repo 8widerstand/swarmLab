@@ -59,7 +59,7 @@ def test_knowledge_time_is_none_when_target_is_not_reached(world):
     assert result["steps"] == 0
 
 
-@pytest.mark.parametrize("max_steps", [-1, 1.5, None])
+@pytest.mark.parametrize("max_steps", [-1, 1.5, None, True])
 def test_invalid_max_steps_raises_value_error(world, max_steps):
     with pytest.raises(ValueError):
         trial(world, max_steps=max_steps)

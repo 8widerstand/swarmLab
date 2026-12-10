@@ -6,16 +6,16 @@ import numpy as np
 from swarmlab.experiment import run_experiment, save_csv
 from swarmlab.world import World
 
-RESULTS_DIR = Path("results")
+RESULTS_DIR = Path(__file__).resolve().parent.parent / "results"
 ROBOT_COUNTS = [10, 50, 100]
 SEEDS = [0, 1, 2, 3, 4]
 PLOTTED_ROBOT_COUNT = 50
 DT = 0.5
 
 
-def pad(histories: list[list[float]]) -> np.ndarray:
-    length = max(len(history) for history in histories)
-    return np.array([history + [history[-1]] * (length - len(history)) for history in histories])
+def truncate(histories: list[list[float]]) -> np.ndarray:
+    length = min(len(history) for history in histories)
+    return np.array([history[:length] for history in histories])
 
 
 def plot_knowledge_over_time(results: list[dict], num_robots: int, path: Path):
@@ -23,7 +23,7 @@ def plot_knowledge_over_time(results: list[dict], num_robots: int, path: Path):
     for comms_enabled, label in [(False, "without comms"), (True, "with comms")]:
         histories = [r["knowledge_history"] for r in results
                      if r["num_robots"] == num_robots and r["comms"] == comms_enabled]
-        mean = pad(histories).mean(axis=0)
+        mean = truncate(histories).mean(axis=0)
         time = [i * DT for i in range(len(mean))]
         ax.plot(time, mean, label=label)
     ax.set_xlabel("time")
@@ -46,6 +46,8 @@ def print_summary(results: list[dict]):
 
 
 def main():
+    if PLOTTED_ROBOT_COUNT not in ROBOT_COUNTS:
+        raise ValueError(f"PLOTTED_ROBOT_COUNT ({PLOTTED_ROBOT_COUNT}) must be one of ROBOT_COUNTS {ROBOT_COUNTS}")
     world = World(width=20, height=20, cell_size=1)
     results = run_experiment(ROBOT_COUNTS, SEEDS, world, speed=1.0, comm_range=3.0,
                              dt=DT, max_steps=400, target=0.8)
