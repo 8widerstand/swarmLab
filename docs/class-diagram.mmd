@@ -55,6 +55,7 @@ classDiagram
     class Comms {
         +comm_range: float
         +enabled: bool
+        +messages_sent: int
         +deliver(robots: list~Robot~)
     }
     class Metrics {
@@ -64,25 +65,6 @@ classDiagram
         +knowledge: float
         +knowledge_time: float | None
         +update(robots: list~Robot~, world: World, time: float)
-    }
-    class scenario {
-        <<module>>
-        +create_random_robots(number: int, world: World, speed: float, seed: int) list~SimRobot~
-    }
-    class experiment {
-        <<module>>
-        +run_trial(num_robots: int, comms_enabled: bool, seed: int, world: World, ...) dict
-        +run_experiment(robot_counts: list~int~, seeds: list~int~, world: World, ...) list~dict~
-        +save_csv(results: list~dict~, path)
-    }
-    class SimulationView {
-        +simulation: Simulation
-        +update(frame: int)
-        +animate(max_steps: int, interval_ms: int) FuncAnimation
-    }
-    class visualization {
-        <<module>>
-        +coverage_grid(robots: list~Robot~, world: World) ndarray
     }
 
     Robot <|-- SimRobot : inherits
@@ -99,8 +81,3 @@ classDiagram
     Comms --> Robot : sends to, if in comm_range
     Metrics --> World : uses
     World --> Cell : creates
-    scenario ..> SimRobot : creates
-    experiment ..> scenario : uses create_random_robots
-    experiment ..> Simulation : runs step()
-    SimulationView --> Simulation : displays
-    SimulationView ..> visualization : uses coverage_grid

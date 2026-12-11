@@ -74,3 +74,36 @@ def test_robots_with_same_id_do_not_overwrite_each_other_messages():
     Comms(comm_range=3).deliver([a, b])
     assert Cell(0, 0) in b.mapped_cells
     assert Cell(0, 2) in a.mapped_cells
+
+
+def test_new_comms_have_sent_no_messages():
+    assert Comms(comm_range=3).messages_sent == 0
+
+
+def test_two_robots_in_range_count_two_messages():
+    a, b = make_robots(0.5, 2.5)
+    comms = Comms(comm_range=3)
+    comms.deliver([a, b])
+    assert comms.messages_sent == 2  # each robot receives the other's message
+
+
+def test_robots_out_of_range_count_no_message():
+    a, b = make_robots(0.5, 5.5)
+    comms = Comms(comm_range=3)
+    comms.deliver([a, b])
+    assert comms.messages_sent == 0
+
+
+def test_disabled_comms_count_no_message():
+    a, b = make_robots(0.5, 1.5)
+    comms = Comms(comm_range=3, enabled=False)
+    comms.deliver([a, b])
+    assert comms.messages_sent == 0
+
+
+def test_message_count_adds_up_over_deliveries():
+    a, b = make_robots(0.5, 2.5)
+    comms = Comms(comm_range=3)
+    comms.deliver([a, b])
+    comms.deliver([a, b])
+    assert comms.messages_sent == 4
