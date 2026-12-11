@@ -53,7 +53,7 @@ Testing this with real robots is expensive, slow and risky, especially with 100 
 
 The algorithms only depend on the abstract `Robot` interface. A simulated robot and a real drone are two implementations of the same interface, so moving to real hardware means adding one class without changing the rest of the code.
 
-![SwarmLab class diagram](docs/class-diagram.svg)
+![SwarmLab class diagram](docs/class-diagram.png)
 
 The diagram source is in [docs/class-diagram.mmd](docs/class-diagram.mmd). After any design change, update it and export the image again.
 
@@ -81,15 +81,6 @@ Run the tests and the demo:
 .venv\Scripts\python -m pytest
 .venv\Scripts\python examples/demo_animation.py
 ```
-
-Development process:
-
-- Each task is a ticket `SL-<n>` in JIRA format (type, requirement, tasks, acceptance criteria, out of scope).
-- One branch per ticket, named `<type>/SL-<n>-<short-name>` (e.g. `feat/SL-7-simulation`, `fix/SL-9-vector-rmul`).
-- Tests first (TDD), then the implementation.
-- Commits follow [Conventional Commits](https://www.conventionalcommits.org/) (`feat`, `fix`, `docs`, `test`, `refactor`, `chore`).
-- Every branch is merged into `main` through a pull request whose acceptance criteria are all checked, then deleted.
-- The UML diagram is updated whenever the design changes.
 
 ## License
 
