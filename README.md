@@ -1,5 +1,7 @@
 # SwarmLab
 
+[![Tests](https://github.com/8widerstand/swarmLab/actions/workflows/tests.yml/badge.svg)](https://github.com/8widerstand/swarmLab/actions)
+
 A Python simulation framework for cooperative multi-robot mapping.
 
 ## 1. Problem
