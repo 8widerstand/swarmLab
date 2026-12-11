@@ -1,10 +1,11 @@
 import pytest
 
+from swarmlab import performance
 from swarmlab.performance import measure_performance
 from swarmlab.world import World
 
 KEYS = {"num_robots", "steps", "mean_step_ms", "real_time_factor",
-        "cpu_percent", "memory_mb", "messages_per_step"}
+        "cpu_percent", "memory_mb", "memory_delta_mb", "messages_per_step"}
 
 
 @pytest.fixture
@@ -28,9 +29,33 @@ def test_measured_values_are_positive(world):
     assert result["mean_step_ms"] > 0
     assert result["real_time_factor"] > 0
     assert result["memory_mb"] > 0
-    # process_time() has a coarse resolution on Windows (~15 ms), so a tiny run can show 0 %.
-    assert result["cpu_percent"] >= 0
     assert result["messages_per_step"] >= 0
+
+
+def test_cpu_percent_is_none_when_run_is_too_short(world):
+    result = measure_performance(3, world, seed=1, steps=1)
+    assert result["cpu_percent"] is None
+
+
+def test_cpu_percent_is_measured_when_run_is_long_enough(world, monkeypatch):
+    monkeypatch.setattr(performance, "MIN_CPU_WALL_TIME_S", 0.0)
+    result = measure_performance(3, world, seed=1, steps=5)
+    assert result["cpu_percent"] >= 0
+
+
+def test_memory_delta_is_memory_after_minus_memory_before(world, monkeypatch):
+    rss_values = iter([100 * 1024 ** 2, 130 * 1024 ** 2])  # before, after (bytes)
+
+    class FakeProcess:
+        def memory_info(self):
+            class Info:
+                rss = next(rss_values)
+            return Info()
+
+    monkeypatch.setattr(performance.psutil, "Process", FakeProcess)
+    result = measure_performance(3, world, seed=1, steps=2)
+    assert result["memory_mb"] == pytest.approx(130)
+    assert result["memory_delta_mb"] == pytest.approx(30)
 
 
 def test_real_time_factor_matches_mean_step_time(world):

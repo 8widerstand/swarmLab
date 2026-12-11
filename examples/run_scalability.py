@@ -10,7 +10,7 @@ RESULTS_DIR = Path(__file__).resolve().parent.parent / "results"
 ROBOT_COUNTS = [10, 100, 1000]
 STEPS = 20
 CSV_FIELDS = ["num_robots", "steps", "mean_step_ms", "real_time_factor",
-              "cpu_percent", "memory_mb", "messages_per_step"]
+              "cpu_percent", "memory_mb", "memory_delta_mb", "messages_per_step"]
 
 
 def save_csv(results: list[dict], path: Path):
@@ -42,10 +42,12 @@ def plot_scalability(results: list[dict], path: Path):
 
 
 def print_summary(results: list[dict]):
-    print(f"{'robots':>7} {'ms/step':>9} {'RTF':>9} {'CPU %':>7} {'RAM MB':>8} {'msg/step':>10}")
+    print(f"{'robots':>7} {'ms/step':>9} {'RTF':>9} {'CPU %':>7} {'RAM MB':>8} {'+RAM MB':>8} {'msg/step':>10}")
     for r in results:
+        cpu = "-" if r["cpu_percent"] is None else f"{r['cpu_percent']:.0f}"
         print(f"{r['num_robots']:>7} {r['mean_step_ms']:>9.2f} {r['real_time_factor']:>9.1f} "
-              f"{r['cpu_percent']:>7.0f} {r['memory_mb']:>8.1f} {r['messages_per_step']:>10.0f}")
+              f"{cpu:>7} {r['memory_mb']:>8.1f} {r['memory_delta_mb']:>8.1f} {r['messages_per_step']:>10.0f}")
+    print("CPU % is shown only for runs of at least 0.5 s; +RAM MB is the memory added by that run.")
 
 
 def main():

@@ -57,7 +57,7 @@ The algorithms only depend on the abstract `Robot` interface. A simulated robot 
 
 ![SwarmLab class diagram](docs/class-diagram.png)
 
-The diagram source is in [docs/class-diagram.mmd](docs/class-diagram.mmd). After any design change, update it and export the image again.
+The diagram shows the simulation engine only; experiments and tools (`experiment`, `performance`, `scenario`, `visualization`) build on it and are not drawn. Its source, [docs/class-diagram.mmd](docs/class-diagram.mmd), is kept up to date with the code; the image is regenerated at each milestone.
 
 ## 6. Roadmap
 
