@@ -73,13 +73,13 @@ Setup: 20 × 20 cells, comm range 3 cells, speed 1 cell per time unit, dt 0.5, t
 | 50 | not reached in 200 time units (0/5 seeds) | 18.4 time units (5/5 seeds) |
 | 100 | not reached in 200 time units (0/5 seeds) | 7.8 time units (5/5 seeds) |
 
-Without communication, each robot knows at most 45 % of the map after 200 time units, although together the robots have visited almost every cell. With communication, every run reaches 80 %, and faster as the swarm grows.
+Without communication, robots know on average at most 45 % of the map after 200 time units, although together the robots have visited almost every cell. With communication, every run reaches 80 %, and faster as the swarm grows.
 
 Reproduce: `.venv\Scripts\python examples/run_experiment.py` (raw data: [docs/results/experiment.csv](docs/results/experiment.csv)).
 
 ### Scalability
 
-Setup: 50 × 50 cells, comm range 3 cells, speed 1, dt 1, 20 steps per run, one seed. Times measured on a laptop, Windows 11, Python 3.14; they depend on the machine.
+Setup: 50 × 50 cells, comm range 3 cells, speed 1 cell per time unit, dt 1 time unit, 20 steps per run, one seed. Times measured on a laptop, Windows 11, Python 3.14; they depend on the machine.
 
 ![Mean time per step and messages delivered per step versus number of robots, log-log scale](docs/results/scalability.png)
 
@@ -89,7 +89,7 @@ Setup: 50 × 50 cells, comm range 3 cells, speed 1, dt 1, 20 steps per run, one 
 | 100 | 1.74 ms | 574 | 99 |
 | 1000 | 386 ms | 2.6 | 10 724 |
 
-On the log-log plot, messages per step follow a line of slope 2: with 10 times more robots there are 100 times more messages, so the cost grows quadratically. The world size is fixed, so density grows with the number of robots. At 1000 robots the simulation is only 2.6 times faster than real time, and the all-pairs communication check is the likely bottleneck.
+On the log-log plot, messages per step follow a line of slope 2: with 10 times more robots there are 100 times more messages, so the number of messages grows quadratically. Time per step grows even faster from 100 to 1000 robots (×222). The world size is fixed, so density grows with the number of robots. At 1000 robots the simulation is only 2.6 times faster than real time, and the all-pairs communication check is the likely bottleneck.
 
 Reproduce: `.venv\Scripts\python examples/run_scalability.py` (raw data: [docs/results/scalability.csv](docs/results/scalability.csv)).
 
@@ -112,7 +112,7 @@ Run the tests, the demo and the experiments:
 .venv\Scripts\python examples/run_scalability.py
 ```
 
-The experiment scripts write to `results/` (ignored by git); copy the figures to `docs/results/` to update this README.
+The experiment scripts write to `results/` (ignored by git); copy the figures and CSVs to `docs/results/` to update this README.
 
 ## License
 
