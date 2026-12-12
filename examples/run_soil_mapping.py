@@ -1,4 +1,3 @@
-import csv
 import warnings
 from pathlib import Path
 
@@ -6,6 +5,7 @@ import matplotlib.pyplot as plt
 from sklearn.exceptions import ConvergenceWarning
 
 from swarmlab.comms import Comms
+from swarmlab.experiment import save_csv
 from swarmlab.metrics import Metrics
 from swarmlab.scenario import create_random_robots
 from swarmlab.simulation import Simulation
@@ -24,7 +24,7 @@ PLOTTED_SEED = 0
 def explore(seed: int, comms_enabled: bool, world: World) -> set:
     robots = create_random_robots(NUM_ROBOTS, world, speed=1.0, seed=seed)
     simulation = Simulation(world, robots, Comms(3.0, enabled=comms_enabled), Metrics(), dt=DT)
-    for _ in range(STEPS):  # not run(): it stops early once coverage is reached
+    for _ in range(STEPS):
         simulation.step()
     return robots[0].mapped_cells  # what one robot knows
 
@@ -35,14 +35,6 @@ def run_trial(seed: int, comms_enabled: bool, world: World) -> dict:
     mean, std = estimate_map(X, y, SIZE, SIZE)
     return {"comms": comms_enabled, "seed": seed, "samples": len(y), "rmse": rmse(mean, field),
             "field": field, "mean": mean, "std": std, "X": X}
-
-
-def save_csv(results: list[dict], path: Path):
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with open(path, "w", newline="") as file:
-        writer = csv.DictWriter(file, fieldnames=["comms", "seed", "samples", "rmse"], extrasaction="ignore")
-        writer.writeheader()
-        writer.writerows(results)
 
 
 def plot_maps(trial: dict, path: Path):
@@ -76,7 +68,7 @@ def main():
     warnings.filterwarnings("ignore", category=ConvergenceWarning)
     world = World(width=SIZE, height=SIZE, cell_size=1)
     results = [run_trial(seed, comms, world) for comms in (False, True) for seed in SEEDS]
-    save_csv(results, RESULTS_DIR / "soil_mapping.csv")
+    save_csv(results, RESULTS_DIR / "soil_mapping.csv", fields=["comms", "seed", "samples", "rmse"])
     plotted = next(r for r in results if r["comms"] and r["seed"] == PLOTTED_SEED)
     plot_maps(plotted, RESULTS_DIR / "soil_map.png")
     print_summary(results)

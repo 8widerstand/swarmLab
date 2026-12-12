@@ -24,8 +24,11 @@ def make_soil_field(rows: int, cols: int, seed: int) -> np.ndarray:
 
 
 def samples_from_cells(cells: Iterable[Cell], field: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-    # Sorted so that the result does not depend on the iteration order of a set.
     ordered = sorted(cells, key=lambda cell: (cell.row, cell.col))
+    rows, cols = field.shape
+    for cell in ordered:
+        if not (0 <= cell.row < rows and 0 <= cell.col < cols):
+            raise ValueError(f"{cell} is outside the field of shape {field.shape}")
     X = np.array([[cell.row, cell.col] for cell in ordered], dtype=float).reshape(-1, 2)
     y = np.array([field[cell.row, cell.col] for cell in ordered], dtype=float)
     return X, y
@@ -34,7 +37,6 @@ def samples_from_cells(cells: Iterable[Cell], field: np.ndarray) -> tuple[np.nda
 def estimate_map(X: np.ndarray, y: np.ndarray, rows: int, cols: int) -> tuple[np.ndarray, np.ndarray]:
     if len(X) == 0:
         raise ValueError("At least one sample is needed to estimate the map")
-    # A length scale below one cell is meaningless on a grid of cells.
     kernel = (RBF(length_scale=5.0, length_scale_bounds=(1.0, 100.0))
               + WhiteKernel(noise_level=0.01, noise_level_bounds=(1e-8, 1.0)))
     gp = GaussianProcessRegressor(kernel=kernel, normalize_y=True)

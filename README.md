@@ -106,7 +106,7 @@ Setup: 20 × 20 cells, 10 robots, comm range 3 cells, speed 1 cell per time unit
 | without | 21.2 of 400 | 3.35 g/kg |
 | with | 68.4 of 400 | 1.94 g/kg |
 
-With communication, robot 0 knows about 3 times more cells and the error is 42 % lower. The error depends strongly on where the robots went: with communication it ranges from 0.23 g/kg (seed 1) to 3.43 g/kg (seed 3). The uncertainty map shows where the estimate cannot be trusted: far from the samples.
+With communication, robot 0 knows about 3 times more cells and the error is 42 % lower. For each of the 5 seeds, the error is lower with communication. The error depends strongly on where the robots went: with communication it ranges from 0.23 g/kg (seed 1) to 3.43 g/kg (seed 3). The uncertainty map shows where the estimate cannot be trusted: far from the samples.
 
 Reproduce: `.venv\Scripts\python examples/run_soil_mapping.py` (raw data: [docs/results/soil_mapping.csv](docs/results/soil_mapping.csv)).
 
