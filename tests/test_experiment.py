@@ -39,8 +39,8 @@ def test_result_describes_the_trial(world):
 def test_history_starts_at_time_zero_and_has_at_most_max_steps_plus_one_values(world):
     result = trial(world, max_steps=5, target=1.0)
     history = result["knowledge_history"]
-    assert len(history) == 6  # t = 0, then 5 steps
-    assert history[0] == pytest.approx(1 / world.total_cells())  # each robot only knows its start cell
+    assert len(history) == 6
+    assert history[0] == pytest.approx(1 / world.total_cells())
     assert history[-1] == pytest.approx(result["knowledge"])
     assert result["steps"] == 5
 
@@ -67,7 +67,7 @@ def test_invalid_max_steps_raises_value_error(world, max_steps):
 
 def test_run_experiment_runs_every_combination(world):
     results = run_experiment([3, 4], seeds=[1, 2], world=world, max_steps=3)
-    assert len(results) == 2 * 2 * 2  # robot counts x comms on/off x seeds
+    assert len(results) == 2 * 2 * 2
     combinations = {(r["num_robots"], r["comms"], r["seed"]) for r in results}
     assert combinations == {(n, c, s) for n in (3, 4) for c in (False, True) for s in (1, 2)}
 
@@ -83,4 +83,14 @@ def test_save_csv_writes_header_and_one_row_per_trial(world, tmp_path):
     assert len(rows) == len(results)
     assert "knowledge_history" not in rows[0]
     assert rows[0]["num_robots"] == "3"
-    assert rows[0]["knowledge_time"] == ""  # None becomes an empty cell
+    assert rows[0]["knowledge_time"] == ""
+
+
+def test_save_csv_writes_only_the_given_fields(tmp_path):
+    path = tmp_path / "soil.csv"
+    save_csv([{"seed": 0, "rmse": 1.5, "field": "not saved"}], path, fields=["seed", "rmse"])
+
+    with open(path, newline="") as file:
+        rows = list(csv.DictReader(file))
+
+    assert rows == [{"seed": "0", "rmse": "1.5"}]

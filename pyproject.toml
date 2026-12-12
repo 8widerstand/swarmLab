@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "swarmlab"
 version = "0.1.0"
 requires-python = ">=3.12"
-dependencies = ["matplotlib", "numpy", "psutil"]
+dependencies = ["matplotlib", "numpy", "psutil", "scikit-learn"]
 
 [tool.setuptools]
 packages = ["swarmlab"]

@@ -93,6 +93,23 @@ On the log-log plot, messages per step follow a line of slope 2: with 10 times m
 
 Reproduce: `.venv\Scripts\python examples/run_scalability.py` (raw data: [docs/results/scalability.csv](docs/results/scalability.csv)).
 
+### Soil mapping with a Gaussian process
+
+Each cell holds a hidden soil value in g/kg (between 10 and 38 g/kg over the 5 seeds). Every cell a robot maps becomes a sample. Gaussian process regression (scikit-learn, RBF + WhiteKernel kernel) then estimates the value of every cell, with an uncertainty (standard deviation). The field is synthetic, so the estimate can be compared with the truth; real iSDAsoil Ethiopia data is the next step.
+
+Setup: 20 × 20 cells, 10 robots, comm range 3 cells, speed 1 cell per time unit, 20 time units, 5 seeds per configuration. The map is estimated from the cells known by robot 0.
+
+![True soil map, map estimated by a Gaussian process from the cells known by robot 0 with communication, and its uncertainty](docs/results/soil_map.png)
+
+| Comms | Mean number of cells known by robot 0 | Mean RMSE of the estimated map |
+|---|---|---|
+| without | 21.2 of 400 | 3.35 g/kg |
+| with | 68.4 of 400 | 1.94 g/kg |
+
+With communication, robot 0 knows about 3 times more cells and the error is 42 % lower. For each of the 5 seeds, the error is lower with communication. The error depends strongly on where the robots went: with communication it ranges from 0.23 g/kg (seed 1) to 3.43 g/kg (seed 3). The uncertainty map shows where the estimate cannot be trusted: far from the samples.
+
+Reproduce: `.venv\Scripts\python examples/run_soil_mapping.py` (raw data: [docs/results/soil_mapping.csv](docs/results/soil_mapping.csv)).
+
 ## 7. Workflow
 
 Setup (once):
@@ -110,6 +127,7 @@ Run the tests, the demo and the experiments:
 .venv\Scripts\python examples/demo_animation.py
 .venv\Scripts\python examples/run_experiment.py
 .venv\Scripts\python examples/run_scalability.py
+.venv\Scripts\python examples/run_soil_mapping.py
 ```
 
 The experiment scripts write to `results/` (ignored by git); copy the figures and CSVs to `docs/results/` to update this README.

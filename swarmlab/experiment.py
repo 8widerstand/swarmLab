@@ -51,10 +51,10 @@ def run_experiment(robot_counts: list[int], seeds: list[int], world: World, **pa
     return results
 
 
-def save_csv(results: list[dict], path) -> None:
+def save_csv(results: list[dict], path, fields: list[str] = CSV_FIELDS) -> None:
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     with open(path, "w", newline="") as file:
-        writer = csv.DictWriter(file, fieldnames=CSV_FIELDS, extrasaction="ignore")
+        writer = csv.DictWriter(file, fieldnames=fields, extrasaction="ignore")
         writer.writeheader()
         writer.writerows(results)
