@@ -35,7 +35,7 @@ Testing this with real robots is expensive, slow and risky, especially with 100 
 
 ### Out of scope
 - Writing firmware for microcontrollers. Flight control stays in existing firmware (PX4, ArduPilot).
-- Running on real hardware in the first version (see Roadmap).
+- Running on real hardware in the first version.
 
 ## 4. Requirements
 
