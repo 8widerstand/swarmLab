@@ -11,7 +11,7 @@ def make_soil_field(rows: int, cols: int, seed: int) -> np.ndarray:
     rng = np.random.default_rng(seed)
     rows_idx, cols_idx = np.meshgrid(np.arange(rows), np.arange(cols), indexing="ij")
 
-    field = np.full((rows, cols), 10.0)  # background value, g/kg
+    field = np.full((rows, cols), 10.0)
     for _ in range(3):
         cy = rng.uniform(0, rows)
         cx = rng.uniform(0, cols)

@@ -11,8 +11,6 @@ FIELD = np.array([[10.0, 11.0, 12.0],
                   [13.0, 14.0, 15.0]])
 
 
-# make_soil_field
-
 def test_field_has_requested_shape():
     assert make_soil_field(5, 8, seed=0).shape == (5, 8)
 
@@ -32,8 +30,6 @@ def test_different_seeds_give_different_fields():
 def test_small_field_does_not_crash():
     assert make_soil_field(3, 3, seed=0).shape == (3, 3)
 
-
-# samples_from_cells
 
 def test_x_has_one_row_col_line_per_cell():
     X, _ = samples_from_cells({Cell(1, 2), Cell(0, 1)}, FIELD)
@@ -64,8 +60,6 @@ def test_no_cells_gives_empty_arrays():
     assert y.shape == (0,)
 
 
-# estimate_map
-
 @FEW_SAMPLES_WARNING
 def test_estimate_has_the_shape_of_the_field():
     X = np.array([[0.0, 0.0], [5.0, 5.0], [9.0, 2.0]])
@@ -81,7 +75,7 @@ def test_estimate_matches_the_field_at_sampled_cells():
     rows, cols = cells // 20, cells % 20
     X = np.column_stack([rows, cols]).astype(float)
     mean, _ = estimate_map(X, field[rows, cols], 20, 20)
-    assert mean[rows, cols] == pytest.approx(field[rows, cols], abs=1.0)  # within 1 g/kg
+    assert mean[rows, cols] == pytest.approx(field[rows, cols], abs=1.0)
 
 
 @FEW_SAMPLES_WARNING
@@ -112,8 +106,6 @@ def test_estimate_without_samples_raises_value_error():
         estimate_map(np.empty((0, 2)), np.empty(0), rows=5, cols=5)
 
 
-# rmse
-
 def test_rmse_of_identical_maps_is_zero():
     a = np.array([[1.0, 2.0], [3.0, 4.0]])
     assert rmse(a, a) == 0.0
@@ -122,7 +114,7 @@ def test_rmse_of_identical_maps_is_zero():
 def test_rmse_matches_hand_computed_value():
     estimate = np.array([12.0, 14.0, 13.0])
     truth = np.array([10.0, 14.0, 15.0])
-    assert rmse(estimate, truth) == pytest.approx(np.sqrt(8 / 3))  # about 1.63 g/kg
+    assert rmse(estimate, truth) == pytest.approx(np.sqrt(8 / 3))
 
 
 def test_rmse_with_different_shapes_raises_value_error():

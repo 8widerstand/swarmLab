@@ -26,7 +26,7 @@ def explore(seed: int, comms_enabled: bool, world: World) -> set:
     simulation = Simulation(world, robots, Comms(3.0, enabled=comms_enabled), Metrics(), dt=DT)
     for _ in range(STEPS):
         simulation.step()
-    return robots[0].mapped_cells  # what one robot knows
+    return robots[0].mapped_cells
 
 
 def run_trial(seed: int, comms_enabled: bool, world: World) -> dict:
