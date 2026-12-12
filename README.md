@@ -59,13 +59,39 @@ The algorithms only depend on the abstract `Robot` interface. A simulated robot 
 
 The diagram shows the simulation engine only; experiments and tools (`experiment`, `performance`, `scenario`, `visualization`) build on it and are not drawn. Its source, [docs/class-diagram.mmd](docs/class-diagram.mmd), is kept up to date with the code; the image is regenerated at each milestone.
 
-## 6. Roadmap
+## 6. Results
 
-1. Core engine (R1–R5)
-2. Visualisation (R8)
-3. Experiments: scalability, soil mapping, co-design (R6, R7, R9)
-4. Interactive graphical interface (R8)
-5. `DroneRobot`: control real drones over MAVLink, tested first in PX4 SITL (simulated firmware), then on real drones
+### Communication spreads the map faster
+
+Setup: 20 × 20 cells, comm range 3 cells, speed 1 cell per time unit, dt 0.5, target 80 % knowledge, 5 seeds per configuration, at most 400 steps (200 time units). *Knowledge* is the mean share of the map known by each robot.
+
+![Mean share of the map known per robot over time, 50 robots, with vs without communication](docs/results/knowledge_over_time.png)
+
+| Robots | Mean time to reach 80 % knowledge, without comms | Mean time to reach 80 % knowledge, with comms |
+|---|---|---|
+| 10 | not reached in 200 time units (0/5 seeds) | 79.4 time units (5/5 seeds) |
+| 50 | not reached in 200 time units (0/5 seeds) | 18.4 time units (5/5 seeds) |
+| 100 | not reached in 200 time units (0/5 seeds) | 7.8 time units (5/5 seeds) |
+
+Without communication, each robot knows at most 45 % of the map after 200 time units, although together the robots have visited almost every cell. With communication, every run reaches 80 %, and faster as the swarm grows.
+
+Reproduce: `.venv\Scripts\python examples/run_experiment.py` (raw data: [docs/results/experiment.csv](docs/results/experiment.csv)).
+
+### Scalability
+
+Setup: 50 × 50 cells, comm range 3 cells, speed 1, dt 1, 20 steps per run, one seed. Times measured on a laptop, Windows 11, Python 3.14; they depend on the machine.
+
+![Mean time per step and messages delivered per step versus number of robots, log-log scale](docs/results/scalability.png)
+
+| Robots | Mean wall-clock time per step | Real-time factor (simulated time / wall-clock time) | Messages delivered per step |
+|---|---|---|---|
+| 10 | 0.05 ms | 20 507 | 0.9 |
+| 100 | 1.74 ms | 574 | 99 |
+| 1000 | 386 ms | 2.6 | 10 724 |
+
+On the log-log plot, messages per step follow a line of slope 2: with 10 times more robots there are 100 times more messages, so the cost grows quadratically. The world size is fixed, so density grows with the number of robots. At 1000 robots the simulation is only 2.6 times faster than real time, and the all-pairs communication check is the likely bottleneck.
+
+Reproduce: `.venv\Scripts\python examples/run_scalability.py` (raw data: [docs/results/scalability.csv](docs/results/scalability.csv)).
 
 ## 7. Workflow
 
@@ -77,12 +103,16 @@ python -m venv .venv
 .venv\Scripts\python -m pip install -e .
 ```
 
-Run the tests and the demo:
+Run the tests, the demo and the experiments:
 
 ```powershell
 .venv\Scripts\python -m pytest
 .venv\Scripts\python examples/demo_animation.py
+.venv\Scripts\python examples/run_experiment.py
+.venv\Scripts\python examples/run_scalability.py
 ```
+
+The experiment scripts write to `results/` (ignored by git); copy the figures to `docs/results/` to update this README.
 
 ## License
 
