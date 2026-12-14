@@ -13,13 +13,16 @@ DATA_PATH = Path(__file__).resolve().parent.parent / "data" / "isdasoil_ethiopia
 
 def main():
     with rasterio.open(URL) as src:
-        print(src.crs, src.count, src.shape, src.nodata)
+        print("CRS:", src.crs, "bands:", src.count, "shape:", src.shape, "nodata:", src.nodata)
         xs, ys = transform("EPSG:4326", "EPSG:3857", [LON], [LAT])
         row, col = src.index(xs[0], ys[0])
-        print(row, col)
+        print("pixel row, col:", row, col)
         window = Window(col - SIZE // 2, row - SIZE // 2, SIZE, SIZE)
         raw = src.read(1, window=window)
-        print(raw.shape, raw.dtype, raw.min(), raw.max(), (raw == src.nodata).sum())
+        print("window shape:", raw.shape, "dtype:", raw.dtype, "min:", raw.min(), "max:", raw.max(),
+              "missing pixels:", (raw == src.nodata).sum())
+        if raw.shape != (SIZE, SIZE):
+            raise ValueError(f"Read a {raw.shape} window instead of {SIZE} x {SIZE}; choose another LON, LAT")
         if (raw == src.nodata).any():
             raise ValueError("The window contains pixels without data; choose another LON, LAT")
     DATA_PATH.parent.mkdir(exist_ok=True)

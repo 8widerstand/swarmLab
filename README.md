@@ -97,9 +97,9 @@ Reproduce: `.venv\Scripts\python examples/run_scalability.py` (raw data: [docs/r
 
 Every cell a robot maps becomes a soil sample. Gaussian process regression (scikit-learn, RBF + WhiteKernel kernel) then estimates the soil organic carbon of every cell, in g/kg, with an uncertainty (standard deviation). The map is estimated from the cells known by robot 0.
 
-Setup: 20 × 20 cells, 10 robots, comm range 3 cells, speed 1 cell per time unit, 20 time units, 5 seeds per configuration. Baseline: the error made by guessing the mean of the true map everywhere, without any sample.
+Setup: 20 × 20 cells, 10 robots, comm range 3 cells, speed 1 cell per time unit, 20 time units, 5 seeds per configuration. Baseline: the error made by guessing the mean of the true map everywhere, without any sample. It is an oracle: a robot cannot know this mean in advance, so it is a strong reference, not "doing nothing".
 
-**Real data: iSDAsoil, Ethiopia.** Soil organic carbon at 0–20 cm depth from [iSDAsoil](https://registry.opendata.aws/isdasoil/) (30 m pixels, CC-BY-4.0, © iSDA), extracted on 14 December 2026 around Holeta (9.06° N, 38.50° E). A window of 60 × 60 pixels (1.8 km × 1.8 km) is averaged into 20 × 20 cells of 90 m. The window contains no missing pixels; values range from 13.9 to 21.2 g/kg.
+**Real data: iSDAsoil, Ethiopia.** Soil organic carbon at 0–20 cm depth from [iSDAsoil](https://registry.opendata.aws/isdasoil/) (30 m pixels, CC-BY-4.0, © iSDA), extracted on 14 December 2026 around Holeta (9.06° N, 38.50° E). A window of 60 × 60 pixels (1.8 km × 1.8 km) is averaged into 20 × 20 cells of 90 m. The window contains no missing pixels; cell values range from 13.9 to 21.2 g/kg. The source map is stored as whole numbers on a log scale, so the pixels in this window take only 7 distinct values (12.5 to 23.5 g/kg), which makes the real map step-like.
 
 ![True iSDAsoil map near Holeta, map estimated by a Gaussian process from the cells known by robot 0 with communication, and its uncertainty](docs/results/soil_map_isdasoil.png)
 
@@ -108,7 +108,7 @@ Setup: 20 × 20 cells, 10 robots, comm range 3 cells, speed 1 cell per time unit
 | without | 21.2 of 400 | 1.40 g/kg | 1.34 g/kg |
 | with | 68.4 of 400 | 1.17 g/kg | 1.34 g/kg |
 
-With communication, the error is 16 % lower, and lower for each of the 5 seeds. Without communication, the estimate is slightly worse than the baseline: the few samples sit in one corner and do not represent the whole area. The real map is much less smooth than the synthetic one, so the estimate only improves where robots have been, as the uncertainty map shows. With cells of 300 m (200 × 200 pixels), the field looked almost random from cell to cell and the estimate was barely better than the baseline.
+With communication, the error is 16 % lower, and lower for each of the 5 seeds. Without communication, the estimate is on average slightly worse than the baseline: the few samples come only from robot 0's own path and cover a small part of the area. The real map is much less smooth than the synthetic one, so the estimate only improves where robots have been, as the uncertainty map shows. In an earlier run with cells of 300 m (200 × 200 pixels, not kept in the repository), the field looked almost random from cell to cell and the estimate was barely better than the baseline.
 
 **Synthetic field.** The same pipeline on a smooth synthetic field (three Gaussian bumps, 10 to 38 g/kg) gives a mean RMSE of 3.35 g/kg without and 1.94 g/kg with communication, against a baseline of 4.69 g/kg ([figure](docs/results/soil_map.png)).
 

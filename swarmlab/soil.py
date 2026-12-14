@@ -59,6 +59,8 @@ def back_transform(raw: float | np.ndarray) -> float | np.ndarray:
 
 
 def block_mean(array: np.ndarray, factor: int) -> np.ndarray:
+    if not isinstance(factor, int) or isinstance(factor, bool) or factor < 1:
+        raise ValueError(f"factor must be a positive integer, got {factor!r}")
     if array.shape[0] % factor != 0 or array.shape[1] % factor != 0:
         raise ValueError(f"Shape {array.shape} is not a multiple of {factor}")
     rows = array.shape[0] // factor

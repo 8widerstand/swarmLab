@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import numpy as np
 import pytest
 
@@ -148,7 +150,21 @@ def test_block_mean_with_factor_one_keeps_the_array():
     assert block_mean(array, 1).tolist() == array.tolist()
 
 
+@pytest.mark.parametrize("factor", [0, -2, True, 1.5])
+def test_block_mean_with_invalid_factor_raises_value_error(factor):
+    with pytest.raises(ValueError):
+        block_mean(np.zeros((4, 4)), factor)
+
+
 @pytest.mark.parametrize("shape", [(5, 4), (4, 5)])
 def test_block_mean_with_shape_not_a_multiple_raises_value_error(shape):
     with pytest.raises(ValueError):
         block_mean(np.zeros(shape), 2)
+
+
+def test_committed_isdasoil_window_is_valid():
+    raw = np.load(Path(__file__).resolve().parent.parent / "data" / "isdasoil_ethiopia_raw.npy")
+    assert raw.shape == (60, 60)
+    assert raw.dtype == np.uint8
+    assert raw.min() >= 26
+    assert raw.max() <= 32
