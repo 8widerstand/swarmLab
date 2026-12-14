@@ -95,20 +95,24 @@ Reproduce: `.venv\Scripts\python examples/run_scalability.py` (raw data: [docs/r
 
 ### Soil mapping with a Gaussian process
 
-Each cell holds a hidden soil value in g/kg (between 10 and 38 g/kg over the 5 seeds). Every cell a robot maps becomes a sample. Gaussian process regression (scikit-learn, RBF + WhiteKernel kernel) then estimates the value of every cell, with an uncertainty (standard deviation). The field is synthetic, so the estimate can be compared with the truth; real iSDAsoil Ethiopia data is the next step.
+Every cell a robot maps becomes a soil sample. Gaussian process regression (scikit-learn, RBF + WhiteKernel kernel) then estimates the soil organic carbon of every cell, in g/kg, with an uncertainty (standard deviation). The map is estimated from the cells known by robot 0.
 
-Setup: 20 × 20 cells, 10 robots, comm range 3 cells, speed 1 cell per time unit, 20 time units, 5 seeds per configuration. The map is estimated from the cells known by robot 0.
+Setup: 20 × 20 cells, 10 robots, comm range 3 cells, speed 1 cell per time unit, 20 time units, 5 seeds per configuration. Baseline: the error made by guessing the mean of the true map everywhere, without any sample. It is an oracle: a robot cannot know this mean in advance, so it is a strong reference, not "doing nothing".
 
-![True soil map, map estimated by a Gaussian process from the cells known by robot 0 with communication, and its uncertainty](docs/results/soil_map.png)
+**Real data: iSDAsoil, Ethiopia.** Soil organic carbon at 0–20 cm depth from [iSDAsoil](https://registry.opendata.aws/isdasoil/) (30 m pixels, CC-BY-4.0, © iSDA), extracted on 14 December 2026 around Holeta (9.06° N, 38.50° E). A window of 60 × 60 pixels (1.8 km × 1.8 km) is averaged into 20 × 20 cells of 90 m. The window contains no missing pixels; cell values range from 13.9 to 21.2 g/kg. The source map is stored as whole numbers on a log scale, so the pixels in this window take only 7 distinct values (12.5 to 23.5 g/kg), which makes the real map step-like.
 
-| Comms | Mean number of cells known by robot 0 | Mean RMSE of the estimated map |
-|---|---|---|
-| without | 21.2 of 400 | 3.35 g/kg |
-| with | 68.4 of 400 | 1.94 g/kg |
+![True iSDAsoil map near Holeta, map estimated by a Gaussian process from the cells known by robot 0 with communication, and its uncertainty](docs/results/soil_map_isdasoil.png)
 
-With communication, robot 0 knows about 3 times more cells and the error is 42 % lower. For each of the 5 seeds, the error is lower with communication. The error depends strongly on where the robots went: with communication it ranges from 0.23 g/kg (seed 1) to 3.43 g/kg (seed 3). The uncertainty map shows where the estimate cannot be trusted: far from the samples.
+| Comms | Mean number of cells known by robot 0 | Mean RMSE of the estimated map | Baseline RMSE |
+|---|---|---|---|
+| without | 21.2 of 400 | 1.40 g/kg | 1.34 g/kg |
+| with | 68.4 of 400 | 1.17 g/kg | 1.34 g/kg |
 
-Reproduce: `.venv\Scripts\python examples/run_soil_mapping.py` (raw data: [docs/results/soil_mapping.csv](docs/results/soil_mapping.csv)).
+With communication, the error is 16 % lower, and lower for each of the 5 seeds. Without communication, the estimate is on average slightly worse than the baseline: the few samples come only from robot 0's own path and cover a small part of the area. The real map is much less smooth than the synthetic one, so the estimate only improves where robots have been, as the uncertainty map shows. In an earlier run with cells of 300 m (200 × 200 pixels, not kept in the repository), the field looked almost random from cell to cell and the estimate was barely better than the baseline.
+
+**Synthetic field.** The same pipeline on a smooth synthetic field (three Gaussian bumps, 10 to 38 g/kg) gives a mean RMSE of 3.35 g/kg without and 1.94 g/kg with communication, against a baseline of 4.69 g/kg ([figure](docs/results/soil_map.png)).
+
+Reproduce: `.venv\Scripts\python examples/run_soil_mapping.py` (raw data: [docs/results/soil_mapping_isdasoil.csv](docs/results/soil_mapping_isdasoil.csv), [docs/results/soil_mapping.csv](docs/results/soil_mapping.csv)). The iSDAsoil window is stored in `data/isdasoil_ethiopia_raw.npy`; to extract it again, install `rasterio` and run `.venv\Scripts\python examples/fetch_isdasoil.py`.
 
 ## 7. Workflow
 

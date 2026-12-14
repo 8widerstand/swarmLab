@@ -1,8 +1,10 @@
+from pathlib import Path
+
 import numpy as np
 import pytest
 
 from swarmlab.cell import Cell
-from swarmlab.soil import estimate_map, make_soil_field, rmse, samples_from_cells
+from swarmlab.soil import back_transform, block_mean, estimate_map, make_soil_field, rmse, samples_from_cells
 
 
 FEW_SAMPLES_WARNING = pytest.mark.filterwarnings("ignore::sklearn.exceptions.ConvergenceWarning")
@@ -120,3 +122,49 @@ def test_rmse_matches_hand_computed_value():
 def test_rmse_with_different_shapes_raises_value_error():
     with pytest.raises(ValueError):
         rmse(np.zeros((2, 2)), np.zeros((3, 3)))
+
+
+def test_back_transform_of_zero_is_zero():
+    assert back_transform(0) == 0
+
+
+def test_back_transform_of_ten_is_e_minus_one():
+    assert back_transform(10) == pytest.approx(np.e - 1)
+
+
+def test_back_transform_works_on_an_array():
+    raw = np.array([[0, 10], [20, 30]])
+    assert back_transform(raw) == pytest.approx(np.expm1(np.array([[0, 1], [2, 3]])))
+
+
+def test_block_mean_averages_each_block():
+    array = np.array([[1, 3, 5, 7],
+                      [2, 4, 6, 8],
+                      [9, 11, 13, 15],
+                      [10, 12, 14, 16]], dtype=float)
+    assert block_mean(array, 2).tolist() == [[2.5, 6.5], [10.5, 14.5]]
+
+
+def test_block_mean_with_factor_one_keeps_the_array():
+    array = np.array([[1.0, 2.0], [3.0, 4.0]])
+    assert block_mean(array, 1).tolist() == array.tolist()
+
+
+@pytest.mark.parametrize("factor", [0, -2, True, 1.5])
+def test_block_mean_with_invalid_factor_raises_value_error(factor):
+    with pytest.raises(ValueError):
+        block_mean(np.zeros((4, 4)), factor)
+
+
+@pytest.mark.parametrize("shape", [(5, 4), (4, 5)])
+def test_block_mean_with_shape_not_a_multiple_raises_value_error(shape):
+    with pytest.raises(ValueError):
+        block_mean(np.zeros(shape), 2)
+
+
+def test_committed_isdasoil_window_is_valid():
+    raw = np.load(Path(__file__).resolve().parent.parent / "data" / "isdasoil_ethiopia_raw.npy")
+    assert raw.shape == (60, 60)
+    assert raw.dtype == np.uint8
+    assert raw.min() >= 26
+    assert raw.max() <= 32
