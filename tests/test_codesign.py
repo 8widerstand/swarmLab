@@ -147,3 +147,24 @@ def test_evolve_without_any_feasible_design_raises_value_error():
 def test_evolve_with_a_high_mutation_rate_still_finds_the_known_optimum(seed):
     best, _, _ = evolve(distance_to_7_3, budget=20, pop_size=12, generations=10, seed=seed, mutation_rate=0.6)
     assert best == Design(7, 3)
+
+
+def test_design_costing_exactly_a_decimal_budget_is_feasible():
+    assert is_feasible(Design(4, 7), budget=9.6)
+
+
+@pytest.mark.parametrize("mutation_rate", [-0.1, 1.5, 6, True])
+def test_evolve_with_invalid_mutation_rate_raises_value_error(mutation_rate):
+    with pytest.raises(ValueError):
+        evolve(distance_to_7_3, budget=20, pop_size=12, generations=5, seed=0, mutation_rate=mutation_rate)
+
+
+def test_evolve_scores_each_design_only_once():
+    calls = []
+
+    def counted(design):
+        calls.append(design)
+        return distance_to_7_3(design)
+
+    evolve(counted, budget=20, pop_size=12, generations=10, seed=0)
+    assert len(calls) == len(set(calls))

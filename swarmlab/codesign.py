@@ -20,7 +20,7 @@ def cost(design: Design) -> float:
 
 
 def is_feasible(design: Design, budget: float) -> bool:
-    return cost(design) <= budget
+    return cost(design) <= budget + 1e-9
 
 
 def random_design(rng: random.Random) -> Design:
@@ -61,12 +61,21 @@ def score(design, fitness, budget):
 def evolve(fitness, budget, pop_size, generations, seed, mutation_rate=0.3):
     if pop_size < 3:
         raise ValueError(f"pop_size must be at least 3 for tournaments of 3, got {pop_size}")
+    if isinstance(mutation_rate, bool) or not 0 <= mutation_rate <= 1:
+        raise ValueError(f"mutation_rate must be between 0 and 1, got {mutation_rate!r}")
     rng = random.Random(seed)
+    scores = {}
+
+    def scored(design):
+        if design not in scores:
+            scores[design] = score(design, fitness, budget)
+        return scores[design]
+
     population = [random_design(rng) for _ in range(pop_size)]
     history = []
 
     for _ in range(generations):
-        fitnesses = [score(d, fitness, budget) for d in population]
+        fitnesses = [scored(d) for d in population]
         best = min(range(pop_size), key=lambda i: fitnesses[i])
         history.append(fitnesses[best])
 
@@ -77,7 +86,7 @@ def evolve(fitness, budget, pop_size, generations, seed, mutation_rate=0.3):
             children.append(mutate(crossover(parent1, parent2, rng), rng, mutation_rate))
         population = children
 
-    fitnesses = [score(d, fitness, budget) for d in population]
+    fitnesses = [scored(d) for d in population]
     best = min(range(pop_size), key=lambda i: fitnesses[i])
     if fitnesses[best] == math.inf:
         raise ValueError(f"No design within the budget {budget} was found")
