@@ -4,20 +4,32 @@ import random
 from swarmlab.sim_robot import SimRobot
 from swarmlab.vector2d import Vector2D
 from swarmlab.world import World
+from swarmlab.frontier_robot import FrontierRobot
 
 
 def create_random_robots(number: int, world: World, speed: float, seed: int) -> list[SimRobot]:
-    robots = []
     _validate_parameters(number, speed, seed)
+    robots = []
+    for robot_id, (position, angle) in enumerate(_create_start_states(number, world, seed)):
+        velocity = Vector2D(speed * math.cos(angle), speed * math.sin(angle))
+        robots.append(SimRobot(robot_id, position, velocity))
+    return robots
 
+
+def create_frontier_robots(number: int, world: World, speed: float, seed: int) -> list[FrontierRobot]:
+    _validate_parameters(number, speed, seed)
+    return [FrontierRobot(robot_id, position, speed, world)
+            for robot_id, (position, _) in enumerate(_create_start_states(number, world, seed))]
+
+
+def _create_start_states(number: int, world: World, seed: int) -> list[tuple[Vector2D, float]]:
     random_number = random.Random(seed)
-    for robot_id in range(number):
+    states = []
+    for _ in range(number):
         position = _create_random_position(random_number, world)
         angle = random_number.uniform(0, 2 * math.pi)
-        velocity = Vector2D(speed * math.cos(angle), speed * math.sin(angle))
-        robot = SimRobot(robot_id, position, velocity)
-        robots.append(robot)
-    return robots
+        states.append((position, angle))
+    return states
 
 
 def _create_random_position(random_number: random.Random, world: World) -> Vector2D:

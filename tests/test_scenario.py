@@ -4,7 +4,8 @@ import pytest
 
 from swarmlab.comms import Comms
 from swarmlab.metrics import Metrics
-from swarmlab.scenario import create_random_robots
+from swarmlab.frontier_robot import FrontierRobot
+from swarmlab.scenario import create_frontier_robots, create_random_robots
 from swarmlab.sim_robot import SimRobot
 from swarmlab.simulation import Simulation
 from swarmlab.world import World
@@ -72,3 +73,15 @@ def test_simulation_runs_with_random_robots(world):
 def test_missing_seed_raises_value_error(world):
     with pytest.raises(ValueError):
         create_random_robots(5, world, speed=1, seed=None)
+
+
+def test_frontier_robots_start_where_random_robots_start():
+    world = World(20, 20, 1)
+    random_robots = create_random_robots(10, world, speed=1.0, seed=3)
+    frontier_robots = create_frontier_robots(10, world, speed=1.0, seed=3)
+    assert [r.position for r in frontier_robots] == [r.position for r in random_robots]
+
+
+def test_frontier_robots_are_frontier_robots():
+    robots = create_frontier_robots(3, World(20, 20, 1), speed=1.0, seed=0)
+    assert all(isinstance(r, FrontierRobot) for r in robots)
