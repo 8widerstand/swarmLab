@@ -114,6 +114,23 @@ With communication, the error is 16 % lower, and lower for each of the 5 seeds. 
 
 Reproduce: `.venv\Scripts\python examples/run_soil_mapping.py` (raw data: [docs/results/soil_mapping_isdasoil.csv](docs/results/soil_mapping_isdasoil.csv), [docs/results/soil_mapping.csv](docs/results/soil_mapping.csv)). The iSDAsoil window is stored in `data/isdasoil_ethiopia_raw.npy`; to extract it again, install `rasterio` and run `.venv\Scripts\python examples/fetch_isdasoil.py`.
 
+### Co-design with a genetic algorithm
+
+With a fixed budget, is it better to buy many robots or longer-range radios? A design is a number of robots (2 to 20) and a communication range (0 to 8 cells). Each robot costs `1 + 0.2 × comm range`, the budget is 20, and the goal is to reach 80 % knowledge as fast as possible. A hand-written genetic algorithm (tournament selection, crossover, ±1 mutation, elitism) searches for the best design; an exhaustive search over all 98 designs within the budget checks its answer.
+
+Setup: 20 × 20 cells, speed 1 cell per time unit, dt 0.5. The fitness of a design is its mean time to reach 80 % knowledge over 3 seeds (200 time units if not reached). GA: 12 designs per generation, 10 generations, mutation rate 0.6, 10 runs with different seeds.
+
+![Three swarms with the same budget of 20 after 60 time units: 20 robots without radio, 10 robots with comm range 5, and 14 robots with comm range 2, showing the cells known by robot 0 and the radio links](docs/results/codesign_swarms.png)
+
+| Method | Best design found | Mean time to reach 80 % knowledge (mean over 3 seeds) | Designs simulated per run |
+|---|---|---|---|
+| Exhaustive search | 14 robots, comm range 2 (cost 19.6) | 66.0 time units | 98 |
+| Genetic algorithm, 10 runs | 14 robots, comm range 2 in 6 runs; 10 robots, comm range 5 in 4 runs | 66.0 or 70.5 time units (at most 6.8 % above the optimum) | 30.7 on average |
+
+Without radio (20 robots, comm range 0, the "without comms" case of the first experiment), no run reaches 80 %; with a long range (10 robots, comm range 5), fewer robots are left to explore. The genetic algorithm stays on 10 robots with comm range 5 in 4 of 10 runs, because every design between it and the optimum is worse; with a mutation rate of 0.3 instead of 0.6, it found the optimum in only 3 of 10 runs (up to 25.5 % above it). The ranking is not an artefact of the 3 seeds: over 20 seeds, 14 robots with comm range 2 take 66.4 ± 3.8 time units and 10 robots with comm range 5 take 71.8 ± 7.7 (mean ± standard deviation).
+
+Reproduce: `.venv\Scripts\python examples/run_codesign.py` (convergence of each run: [docs/results/codesign.png](docs/results/codesign.png); every design within the budget: [docs/results/codesign.csv](docs/results/codesign.csv)).
+
 ## 7. Workflow
 
 Setup (once):
@@ -132,6 +149,7 @@ Run the tests, the demo and the experiments:
 .venv\Scripts\python examples/run_experiment.py
 .venv\Scripts\python examples/run_scalability.py
 .venv\Scripts\python examples/run_soil_mapping.py
+.venv\Scripts\python examples/run_codesign.py
 ```
 
 The experiment scripts write to `results/` (ignored by git); copy the figures and CSVs to `docs/results/` to update this README.
