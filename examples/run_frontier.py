@@ -9,8 +9,8 @@ from swarmlab.world import World
 RESULTS_DIR = Path(__file__).resolve().parent.parent / "results"
 NUM_ROBOTS = 10
 SEEDS = [0, 1, 2, 3, 4]
-DT = 0.5
-MAX_STEPS = 400
+DT = 0.1
+MAX_STEPS = 2000
 NOT_REACHED = MAX_STEPS * DT
 STRATEGIES = ["random", "frontier"]
 COMMS = [("no comms", False, 0.0), ("range 2", True, 2.0), ("range 5", True, 5.0), ("unlimited", True, math.inf)]
