@@ -43,8 +43,25 @@ def test_robot_moves_towards_a_far_target():
 def test_robot_lands_on_a_close_target_without_overshooting(world):
     robot = robot_at(0.8, 0.5, world)
     robot.target = Vector2D(1.5, 0.5)
+    robot.move(dt=0.7)
+    assert robot.position.x == pytest.approx(1.5)
+    assert robot.position.y == pytest.approx(0.5)
+
+
+def test_robot_spends_the_rest_of_its_step_on_the_next_target(world):
+    robot = robot_at(0.8, 0.5, world)
+    robot.target = Vector2D(1.5, 0.5)
     robot.move(dt=1)
-    assert robot.position == Vector2D(1.5, 0.5)
+    assert Cell(0, 1) in robot.mapped_cells
+    assert robot.target == Vector2D(1.5, 1.5)
+    assert robot.position.x == pytest.approx(1.5)
+    assert robot.position.y == pytest.approx(0.8)
+
+
+@pytest.mark.parametrize("speed", [0, -1, True, "1"])
+def test_invalid_speed_raises_value_error(world, speed):
+    with pytest.raises(ValueError):
+        FrontierRobot(0, Vector2D(0.5, 0.5), speed=speed, world=world)
 
 
 def test_robot_that_knows_every_cell_stops(world):

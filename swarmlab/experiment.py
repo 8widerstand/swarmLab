@@ -7,7 +7,7 @@ from swarmlab.scenario import create_frontier_robots, create_random_robots
 from swarmlab.simulation import Simulation
 from swarmlab.world import World
 
-CSV_FIELDS = ["strategy", "num_robots", "comms", "seed", "coverage", "knowledge",
+CSV_FIELDS = ["num_robots", "comms", "seed", "coverage", "knowledge",
               "mission_time", "knowledge_time", "steps"]
 
 

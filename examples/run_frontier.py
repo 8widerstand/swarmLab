@@ -35,17 +35,30 @@ def mean_time(results: list[dict], strategy: str, label: str) -> tuple[float, in
     return sum(times) / len(times), reached
 
 
+def final_knowledge(results: list[dict], strategy: str) -> list[float]:
+    means = []
+    for label, _, _ in COMMS:
+        trials = [r for r in results if r["strategy"] == strategy and r["comm_setting"] == label]
+        means.append(sum(r["knowledge"] for r in trials) / len(trials))
+    return means
+
+
 def plot(results: list[dict], path: Path):
     fig, ax = plt.subplots(figsize=(8, 4.5))
     width = 0.38
     for i, strategy in enumerate(STRATEGIES):
         xs = [j + (i - 0.5) * width for j in range(len(COMMS))]
-        heights = [mean_time(results, strategy, label)[0] for label, _, _ in COMMS]
-        bars = ax.bar(xs, heights, width, label=strategy)
-        ax.bar_label(bars, fmt="%.1f", fontsize=8)
+        stats = [mean_time(results, strategy, label) for label, _, _ in COMMS]
+        bars = ax.bar(xs, [time for time, _ in stats], width, label=strategy)
+        labels = [f"{time:.1f}\n{reached}/{len(SEEDS)}" if reached else f"0/{len(SEEDS)}\nk = {knowledge:.2f}"
+                  for (time, reached), knowledge in zip(stats, final_knowledge(results, strategy))]
+        ax.bar_label(bars, labels=labels, fontsize=8)
     ax.set_xticks(range(len(COMMS)), [label for label, _, _ in COMMS])
     ax.set_ylabel("mean time to reach 80 % knowledge (time units)")
-    ax.set_title(f"{NUM_ROBOTS} robots, 20 x 20 cells, mean over {len(SEEDS)} seeds ({NOT_REACHED:g} = not reached)")
+    ax.set_ylim(0, NOT_REACHED * 1.2)
+    ax.set_title(f"{NUM_ROBOTS} robots, 20 x 20 cells, mean over {len(SEEDS)} seeds\n"
+                 f"label: mean time, runs that reached 80 %; {NOT_REACHED:g} = not reached, k = final knowledge",
+                 fontsize=10)
     ax.legend(title="strategy")
     path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(path)

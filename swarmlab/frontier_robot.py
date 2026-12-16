@@ -1,3 +1,5 @@
+from numbers import Real
+
 from swarmlab.cell import Cell
 from swarmlab.robot import Robot
 from swarmlab.vector2d import Vector2D
@@ -5,6 +7,8 @@ from swarmlab.vector2d import Vector2D
 
 class FrontierRobot(Robot):
     def __init__(self, robot_id, position, speed, world):
+        if not isinstance(speed, Real) or isinstance(speed, bool) or not speed > 0:
+            raise ValueError(f"Speed is {speed} but must be a positive number")
         super().__init__(robot_id, position)
         self.speed = speed
         self.world = world
@@ -25,15 +29,20 @@ class FrontierRobot(Robot):
         return min(centres, key=lambda centre: centre.distance_to(self.position))
 
     def move(self, dt):
-        if self.target is None or self.world.cell_at(self.target) in self.mapped_cells:
-            self.target = self.choose_target()
-        if self.target is None:
-            self.velocity = Vector2D(0, 0)
-            return
-        distance = self.position.distance_to(self.target)
-        if distance <= self.speed * dt:
-            self.velocity = Vector2D(0, 0)
-            self.position = self.target
-        else:
-            self.velocity = (self.target - self.position).normalized() * self.speed
-            self.position = self.position + self.velocity * dt
+        remaining = self.speed * dt
+        while remaining > 0:
+            if self.target is None or self.world.cell_at(self.target) in self.mapped_cells:
+                self.target = self.choose_target()
+            if self.target is None:
+                self.velocity = Vector2D(0, 0)
+                return
+            distance = self.position.distance_to(self.target)
+            if distance > 0:
+                self.velocity = (self.target - self.position).normalized() * self.speed
+            if distance <= remaining:
+                self.position = self.target
+                self.map_cell(self.world)
+                remaining -= distance
+            else:
+                self.position = self.position + self.velocity * (remaining / self.speed)
+                remaining = 0
