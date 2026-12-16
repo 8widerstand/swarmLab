@@ -94,3 +94,14 @@ def test_save_csv_writes_only_the_given_fields(tmp_path):
         rows = list(csv.DictReader(file))
 
     assert rows == [{"seed": "0", "rmse": "1.5"}]
+
+
+def test_frontier_strategy_runs_and_is_recorded(world):
+    result = trial(world, strategy="frontier")
+    assert result["strategy"] == "frontier"
+    assert 0 < result["knowledge"] <= 1
+
+
+def test_unknown_strategy_raises_value_error(world):
+    with pytest.raises(ValueError):
+        trial(world, strategy="spiral")

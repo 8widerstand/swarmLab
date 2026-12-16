@@ -3,21 +3,26 @@ from pathlib import Path
 
 from swarmlab.comms import Comms
 from swarmlab.metrics import Metrics
-from swarmlab.scenario import create_random_robots
+from swarmlab.scenario import create_frontier_robots, create_random_robots
 from swarmlab.simulation import Simulation
 from swarmlab.world import World
 
-CSV_FIELDS = ["num_robots", "comms", "seed", "coverage", "knowledge",
+CSV_FIELDS = ["strategy", "num_robots", "comms", "seed", "coverage", "knowledge",
               "mission_time", "knowledge_time", "steps"]
 
 
 def run_trial(num_robots: int, comms_enabled: bool, seed: int, world: World,
               speed: float = 1.0, comm_range: float = 3.0, dt: float = 1.0,
-              max_steps: int = 200, target: float = 0.8) -> dict:
+              max_steps: int = 200, target: float = 0.8, strategy: str = "random") -> dict:
     if not isinstance(max_steps, int) or isinstance(max_steps, bool) or max_steps < 0:
         raise ValueError("max_steps must be a non-negative integer")
 
-    robots = create_random_robots(num_robots, world, speed, seed)
+    if strategy == "random":
+        robots = create_random_robots(num_robots, world, speed, seed)
+    elif strategy == "frontier":
+        robots = create_frontier_robots(num_robots, world, speed, seed)
+    else:
+        raise ValueError(f"strategy must be 'random' or 'frontier', got {strategy!r}")
     simulation = Simulation(world, robots, Comms(comm_range, enabled=comms_enabled),
                             Metrics(target_coverage=target), dt=dt)
 
@@ -30,6 +35,7 @@ def run_trial(num_robots: int, comms_enabled: bool, seed: int, world: World,
 
     metrics = simulation.metrics
     return {
+        "strategy": strategy,
         "num_robots": num_robots,
         "comms": comms_enabled,
         "seed": seed,

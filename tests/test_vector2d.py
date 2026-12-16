@@ -78,3 +78,28 @@ def test_vector_cannot_be_modified():
     v = Vector2D(1, 2)
     with pytest.raises(FrozenInstanceError):
         v.x = 5
+
+
+def test_subtracting_two_vectors():
+    assert Vector2D(3, 4) - Vector2D(1, 1) == Vector2D(2, 3)
+
+
+def test_subtracting_a_number_raises_type_error():
+    with pytest.raises(TypeError):
+        Vector2D(3, 4) - 1
+
+
+def test_length_of_3_4_is_5():
+    assert Vector2D(3, 4).length() == 5
+
+
+def test_normalized_keeps_the_direction_with_length_one():
+    v = Vector2D(3, 4).normalized()
+    assert v.x == pytest.approx(0.6)
+    assert v.y == pytest.approx(0.8)
+    assert v.length() == pytest.approx(1)
+
+
+def test_normalizing_the_zero_vector_raises_value_error():
+    with pytest.raises(ValueError):
+        Vector2D(0, 0).normalized()
