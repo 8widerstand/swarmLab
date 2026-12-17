@@ -50,10 +50,13 @@ Testing this with real robots is expensive, slow and risky, especially with 100 
 | R7 | As a user, I want to run the simulation with 10, 100 and 1000 robots, so that I can study scalability. |
 | R8 | As a user, I want to watch the simulation in a graphical interface, so that I can understand the robots' behaviour. |
 | R9 | As a user, I want to see the estimated map of the area, so that I can judge the quality of the mapping. |
+| R10 | As a user, I want robots to choose where to go from what they know, so that communication changes the exploration. |
 
 ## 5. Design
 
 The algorithms only depend on the abstract `Robot` interface. A simulated robot and a real drone are two implementations of the same interface, so moving to real hardware means adding one class without changing the rest of the code.
+
+Two simulated behaviours exist: a `SimRobot` moves in a straight line and bounces off the edges, and a `FrontierRobot` heads to the nearest cell it does not know yet.
 
 ![SwarmLab class diagram](docs/class-diagram.png)
 
@@ -76,6 +79,27 @@ Setup: 20 × 20 cells, comm range 3 cells, speed 1 cell per time unit, dt 0.5, t
 Without communication, robots know on average at most 45 % of the map after 200 time units, although together the robots have visited almost every cell. With communication, every run reaches 80 %, and faster as the swarm grows.
 
 Reproduce: `.venv\Scripts\python examples/run_experiment.py` (raw data: [docs/results/experiment.csv](docs/results/experiment.csv)).
+
+### Steering towards unknown cells
+
+In the experiment above, robots move in straight lines and bounce off the edges, whatever they know: communication changes what robots know, but not where they go. A `FrontierRobot` instead heads to the centre of the nearest cell it does not know yet. When a neighbour sends a map that contains this cell, it picks a new target, so communication now changes the robots' paths.
+
+Setup: 20 × 20 cells, 10 robots, speed 1 cell per time unit, dt 0.1, target 80 % knowledge, 5 seeds per configuration, at most 2000 steps (200 time units). Both strategies start from the same positions for a given seed.
+
+![Mean time to reach 80 % knowledge for random and frontier robots, without comms and with comm range 2, 5 and unlimited](docs/results/frontier.png)
+
+| Comms | Mean time to reach 80 % knowledge, random robots | Mean time to reach 80 % knowledge, frontier robots | Frontier vs random |
+|---|---|---|---|
+| none | not reached in 200 time units (0/5 seeds; final knowledge 0.47) | not reached in 200 time units (0/5 seeds; final knowledge 0.77) | — |
+| range 2 | 81.7 time units (5/5 seeds) | 63.1 time units (5/5 seeds) | −23 % |
+| range 5 | 60.6 time units (5/5 seeds) | 30.2 time units (5/5 seeds) | −50 % |
+| unlimited | 54.5 time units (5/5 seeds) | 24.0 time units (5/5 seeds) | −56 % |
+
+Without communication, neither strategy can reach 80 %: 80 % of the map is 320 cells, but a robot alone travels only 200 cell lengths in 200 time units, so it visits at most about 200 cells. Frontier robots still end with a larger share of the map known (0.77 against 0.47), because they head for unknown cells instead of crossing known ones by chance. With communication, frontier robots are faster for every range, and the gain grows with the range: the more of the map a robot receives, the better its choice of where to go.
+
+The time step matters: with dt 0.5, robots map a cell and exchange maps only twice per time unit, and frontier robots with comm range 2 took 87.1 time units instead of 63.1. In a separate check (not part of the script, comm range 2 and 5), lowering dt from 0.1 to 0.05 or 0.025 changed the mean times by at most 2.3 time units, so dt 0.1 is used here. The other experiments in this section use dt 0.5 or 1, so their times are probably somewhat longer than with a smaller time step.
+
+Reproduce: `.venv\Scripts\python examples/run_frontier.py` (raw data: [docs/results/frontier.csv](docs/results/frontier.csv)).
 
 ### Scalability
 
@@ -147,6 +171,7 @@ Run the tests, the demo and the experiments:
 .venv\Scripts\python -m pytest
 .venv\Scripts\python examples/demo_animation.py
 .venv\Scripts\python examples/run_experiment.py
+.venv\Scripts\python examples/run_frontier.py
 .venv\Scripts\python examples/run_scalability.py
 .venv\Scripts\python examples/run_soil_mapping.py
 .venv\Scripts\python examples/run_codesign.py
