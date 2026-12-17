@@ -88,16 +88,16 @@ Setup: 20 × 20 cells, 10 robots, speed 1 cell per time unit, dt 0.1, target 80 
 
 ![Mean time to reach 80 % knowledge for random and frontier robots, without comms and with comm range 2, 5 and unlimited](docs/results/frontier.png)
 
-| Comms | Mean time to reach 80 % knowledge, random robots | Mean time to reach 80 % knowledge, frontier robots | Frontier vs random |
+| Comms | Mean time to reach 80 % knowledge, random robots | Mean time to reach 80 % knowledge, frontier robots | Time change, frontier vs random |
 |---|---|---|---|
 | none | not reached in 200 time units (0/5 seeds; final knowledge 0.47) | not reached in 200 time units (0/5 seeds; final knowledge 0.77) | — |
 | range 2 | 81.7 time units (5/5 seeds) | 63.1 time units (5/5 seeds) | −23 % |
 | range 5 | 60.6 time units (5/5 seeds) | 30.2 time units (5/5 seeds) | −50 % |
 | unlimited | 54.5 time units (5/5 seeds) | 24.0 time units (5/5 seeds) | −56 % |
 
-Without communication, neither strategy can reach 80 %: 80 % of the map is 320 cells, but a robot alone travels only 200 cell lengths in 200 time units, so it visits at most about 200 cells. Frontier robots still end with a larger share of the map known (0.77 against 0.47), because they head for unknown cells instead of crossing known ones by chance. With communication, frontier robots are faster for every range, and the gain grows with the range: the more of the map a robot receives, the better its choice of where to go.
+Without communication, neither strategy can reach 80 %: 80 % of the map is 320 cells, but a robot alone travels only 200 cell lengths in 200 time units, so it visits at most about 280 cells (200 × √2 on a diagonal path), less than the 320 needed. Frontier robots still end with a larger share of the map known (0.77 against 0.47), because they head for unknown cells instead of crossing known ones by chance. With communication, frontier robots are faster for every range, and the gain grows with the range, which suggests that the more of the map a robot receives, the better its choice of where to go.
 
-The time step matters: with dt 0.5, robots map a cell and exchange maps only twice per time unit, and frontier robots with comm range 2 took 87.1 time units instead of 63.1. In a separate check (not part of the script, comm range 2 and 5), lowering dt from 0.1 to 0.05 or 0.025 changed the mean times by at most 2.3 time units, so dt 0.1 is used here. The other experiments in this section use dt 0.5 or 1, so their times are probably somewhat longer than with a smaller time step.
+The time step matters: with dt 0.5, robots map a cell and exchange maps only twice per time unit, and frontier robots with comm range 2 took 87.1 time units instead of 63.1 (set `DT = 0.5` and `MAX_STEPS = 400` in `examples/run_frontier.py`). In a separate check (not part of the script, comm range 2 and 5), lowering dt from 0.1 to 0.05 or 0.025 changed the mean times by at most 2.3 time units, so dt 0.1 is used here. The communication and co-design experiments use dt 0.5, so their times to reach 80 % knowledge are probably somewhat longer than with a smaller time step; in the soil mapping experiment (also dt 0.5), robot 0 may know somewhat fewer cells after 20 time units.
 
 Reproduce: `.venv\Scripts\python examples/run_frontier.py` (raw data: [docs/results/frontier.csv](docs/results/frontier.csv)).
 
