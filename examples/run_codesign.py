@@ -65,8 +65,8 @@ def plot_budget_edge(designs: list[Design], ga_ends: Counter, path: Path):
     ax.set_ylim(0, NOT_REACHED * 1.2)
     ax.set_ylabel("mean time to reach 80 % knowledge\n(time units, lower is better)", color="#666666")
     ax.set_title(f"Budget {BUDGET}: the more radio range, the fewer robots (most robots affordable per range)\n"
-                 f"mean over {len(SEEDS)} seeds; best: {best:.1f}; GA: where each of the {sum(ga_ends.values())} "
-                 f"runs ended", fontsize=10, color="#191919")
+                 f"mean over {len(SEEDS)} seeds; best: {best:.1f}; GA: {sum(ga_ends[edge[r]] for r in ranges)} "
+                 f"of {sum(ga_ends.values())} runs ended on these designs", fontsize=10, color="#191919")
     for side in ("top", "right"):
         ax.spines[side].set_visible(False)
     ax.tick_params(colors="#666666")
