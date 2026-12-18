@@ -66,17 +66,17 @@ The diagram shows the simulation engine only; experiments and tools (`experiment
 
 ### Communication spreads the map faster
 
-Setup: 20 × 20 cells, comm range 3 cells, speed 1 cell per time unit, dt 0.5, target 80 % knowledge, 5 seeds per configuration, at most 400 steps (200 time units). *Knowledge* is the mean share of the map known by each robot.
+Setup: 20 × 20 cells, comm range 3 cells, speed 1 cell per time unit, dt 0.1, target 80 % knowledge, 5 seeds per configuration, at most 2000 steps (200 time units). *Knowledge* is the mean share of the map known by each robot.
 
 ![Mean share of the map known per robot over time, 50 robots, with vs without communication](docs/results/knowledge_over_time.png)
 
 | Robots | Mean time to reach 80 % knowledge, without comms | Mean time to reach 80 % knowledge, with comms |
 |---|---|---|
-| 10 | not reached in 200 time units (0/5 seeds) | 79.4 time units (5/5 seeds) |
-| 50 | not reached in 200 time units (0/5 seeds) | 18.4 time units (5/5 seeds) |
-| 100 | not reached in 200 time units (0/5 seeds) | 7.8 time units (5/5 seeds) |
+| 10 | not reached in 200 time units (0/5 seeds) | 71.4 time units (5/5 seeds) |
+| 50 | not reached in 200 time units (0/5 seeds) | 13.4 time units (5/5 seeds) |
+| 100 | not reached in 200 time units (0/5 seeds) | 5.0 time units (5/5 seeds) |
 
-Without communication, robots know on average at most 45 % of the map after 200 time units, although together the robots have visited almost every cell. With communication, every run reaches 80 %, and faster as the swarm grows.
+Without communication, each robot knows on average about 47 % of the map after 200 time units (at most 50 % in one run), although together the robots have visited almost every cell. With communication, every run reaches 80 %, and faster as the swarm grows.
 
 Reproduce: `.venv\Scripts\python examples/run_experiment.py` (raw data: [docs/results/experiment.csv](docs/results/experiment.csv)).
 
@@ -97,7 +97,7 @@ Setup: 20 × 20 cells, 10 robots, speed 1 cell per time unit, dt 0.1, target 80 
 
 Without communication, neither strategy can reach 80 %: 80 % of the map is 320 cells, but a robot alone travels only 200 cell lengths in 200 time units, so it visits at most about 280 cells (200 × √2 on a diagonal path), less than the 320 needed. Frontier robots still end with a larger share of the map known (0.77 against 0.47), because they head for unknown cells instead of crossing known ones by chance. With communication, frontier robots are faster for every range, and the gain grows with the range, which suggests that the more of the map a robot receives, the better its choice of where to go.
 
-The time step matters: with dt 0.5, robots map a cell and exchange maps only twice per time unit, and frontier robots with comm range 2 took 87.1 time units instead of 63.1 (set `DT = 0.5` and `MAX_STEPS = 400` in `examples/run_frontier.py`). In a separate check (not part of the script, comm range 2 and 5), lowering dt from 0.1 to 0.05 or 0.025 changed the mean times by at most 2.3 time units, so dt 0.1 is used here. The communication and co-design experiments use dt 0.5, so their times to reach 80 % knowledge are probably somewhat longer than with a smaller time step; in the soil mapping experiment (also dt 0.5), robot 0 may know somewhat fewer cells after 20 time units.
+The time step matters: with dt 0.5, robots map a cell and exchange maps only twice per time unit, and frontier robots with comm range 2 took 87.1 time units instead of 63.1 (set `DT = 0.5` and `MAX_STEPS = 400` in `examples/run_frontier.py`). In a separate check (not part of the script, comm range 2 and 5), lowering dt from 0.1 to 0.05 or 0.025 changed the mean times by at most 2.3 time units, so dt 0.1 is used here and in the communication, soil mapping and co-design experiments.
 
 Reproduce: `.venv\Scripts\python examples/run_frontier.py` (raw data: [docs/results/frontier.csv](docs/results/frontier.csv)).
 
@@ -121,7 +121,7 @@ Reproduce: `.venv\Scripts\python examples/run_scalability.py` (raw data: [docs/r
 
 Every cell a robot maps becomes a soil sample. Gaussian process regression (scikit-learn, RBF + WhiteKernel kernel) then estimates the soil organic carbon of every cell, in g/kg, with an uncertainty (standard deviation). The map is estimated from the cells known by robot 0.
 
-Setup: 20 × 20 cells, 10 robots, comm range 3 cells, speed 1 cell per time unit, 20 time units, 5 seeds per configuration. Baseline: the error made by guessing the mean of the true map everywhere, without any sample. It is an oracle: a robot cannot know this mean in advance, so it is a strong reference, not "doing nothing".
+Setup: 20 × 20 cells, 10 robots, comm range 3 cells, speed 1 cell per time unit, dt 0.1, 20 time units (200 steps), 5 seeds per configuration. Baseline: the error made by guessing the mean of the true map everywhere, without any sample. It is an oracle: a robot cannot know this mean in advance, so it is a strong reference, not "doing nothing".
 
 **Real data: iSDAsoil, Ethiopia.** Soil organic carbon at 0–20 cm depth from [iSDAsoil](https://registry.opendata.aws/isdasoil/) (30 m pixels, CC-BY-4.0, © iSDA), extracted on 14 December 2026 around Holeta (9.06° N, 38.50° E). A window of 60 × 60 pixels (1.8 km × 1.8 km) is averaged into 20 × 20 cells of 90 m. The window contains no missing pixels; cell values range from 13.9 to 21.2 g/kg. The source map is stored as whole numbers on a log scale, so the pixels in this window take only 7 distinct values (12.5 to 23.5 g/kg), which makes the real map step-like.
 
@@ -129,12 +129,12 @@ Setup: 20 × 20 cells, 10 robots, comm range 3 cells, speed 1 cell per time unit
 
 | Comms | Mean number of cells known by robot 0 | Mean RMSE of the estimated map | Baseline RMSE |
 |---|---|---|---|
-| without | 21.2 of 400 | 1.40 g/kg | 1.34 g/kg |
-| with | 68.4 of 400 | 1.17 g/kg | 1.34 g/kg |
+| without | 24.4 of 400 | 1.43 g/kg | 1.34 g/kg |
+| with | 73.8 of 400 | 1.19 g/kg | 1.34 g/kg |
 
-With communication, the error is 16 % lower, and lower for each of the 5 seeds. Without communication, the estimate is on average slightly worse than the baseline: the few samples come only from robot 0's own path and cover a small part of the area. The real map is much less smooth than the synthetic one, so the estimate only improves where robots have been, as the uncertainty map shows. In an earlier run with cells of 300 m (200 × 200 pixels, not kept in the repository), the field looked almost random from cell to cell and the estimate was barely better than the baseline.
+With communication, the error is 17 % lower, and lower for each of the 5 seeds. Without communication, the estimate is on average slightly worse than the baseline: the few samples come only from robot 0's own path and cover a small part of the area. The real map is much less smooth than the synthetic one, so the estimate only improves where robots have been, as the uncertainty map shows. In an earlier run with cells of 300 m (200 × 200 pixels, not kept in the repository), the field looked almost random from cell to cell and the estimate was barely better than the baseline.
 
-**Synthetic field.** The same pipeline on a smooth synthetic field (three Gaussian bumps, 10 to 38 g/kg) gives a mean RMSE of 3.35 g/kg without and 1.94 g/kg with communication, against a baseline of 4.69 g/kg ([figure](docs/results/soil_map.png)).
+**Synthetic field.** The same pipeline on a smooth synthetic field (three Gaussian bumps, 10 to 38 g/kg) gives a mean RMSE of 3.19 g/kg without and 1.92 g/kg with communication, against a baseline of 4.69 g/kg ([figure](docs/results/soil_map.png)).
 
 Reproduce: `.venv\Scripts\python examples/run_soil_mapping.py` (raw data: [docs/results/soil_mapping_isdasoil.csv](docs/results/soil_mapping_isdasoil.csv), [docs/results/soil_mapping.csv](docs/results/soil_mapping.csv)). The iSDAsoil window is stored in `data/isdasoil_ethiopia_raw.npy`; to extract it again, install `rasterio` and run `.venv\Scripts\python examples/fetch_isdasoil.py`.
 
@@ -142,18 +142,24 @@ Reproduce: `.venv\Scripts\python examples/run_soil_mapping.py` (raw data: [docs/
 
 With a fixed budget, is it better to buy many robots or longer-range radios? A design is a number of robots (2 to 20) and a communication range (0 to 8 cells). Each robot costs `1 + 0.2 × comm range`, the budget is 20, and the goal is to reach 80 % knowledge as fast as possible. A hand-written genetic algorithm (tournament selection, crossover, ±1 mutation, elitism) searches for the best design; an exhaustive search over all 98 designs within the budget checks its answer.
 
-Setup: 20 × 20 cells, speed 1 cell per time unit, dt 0.5. The fitness of a design is its mean time to reach 80 % knowledge over 3 seeds (200 time units if not reached). GA: 12 designs per generation, 10 generations, mutation rate 0.6, 10 runs with different seeds.
+Setup: 20 × 20 cells, speed 1 cell per time unit, dt 0.1, at most 2000 steps. The fitness of a design is its mean time to reach 80 % knowledge over 3 seeds (200 time units if not reached). GA: 12 designs per generation, 10 generations, mutation rate 0.6, 10 runs with different seeds.
 
-![Three swarms with the same budget of 20 after 60 time units: 20 robots without radio, 10 robots with comm range 5, and 14 robots with comm range 2, showing the cells known by robot 0 and the radio links](docs/results/codesign_swarms.png)
+![Share of the map known per robot over 100 time units, mean over 3 seeds, for three swarms with the same budget of 20: 20 robots without radio, 10 robots with comm range 5, and 14 robots with comm range 2, with the 80 % target](docs/results/codesign_swarms.png)
 
 | Method | Best design found | Mean time to reach 80 % knowledge (mean over 3 seeds) | Designs simulated per run |
 |---|---|---|---|
-| Exhaustive search | 14 robots, comm range 2 (cost 19.6) | 66.0 time units | 98 |
-| Genetic algorithm, 10 runs | 14 robots, comm range 2 in 6 runs; 10 robots, comm range 5 in 4 runs | 66.0 or 70.5 time units (at most 6.8 % above the optimum) | 30.7 on average |
+| Exhaustive search | 14 robots, comm range 2 (cost 19.6) | 61.9 time units | 98 |
+| Genetic algorithm, 10 runs | 14 robots, comm range 2 in 5 runs; 11 robots, comm range 4 in 5 runs | 61.9 or 63.9 time units (at most 3.2 % above the optimum) | 30.4 on average |
 
-Without radio (20 robots, comm range 0, the "without comms" case of the first experiment), no run reaches 80 %; with a long range (10 robots, comm range 5), fewer robots are left to explore. The genetic algorithm stays on 10 robots with comm range 5 in 4 of 10 runs, because the designs between it and the optimum are slightly worse (by up to 2.3 time units, within the noise of 3 seeds). With a mutation rate of 0.3 instead of 0.6 (set `MUTATION_RATE = 0.3` in `examples/run_codesign.py`), it found the optimum in only 3 of 10 runs (up to 25.5 % above it). The ranking is not an artefact of the 3 seeds: in a separate check over 20 seeds (not part of the script), 14 robots with comm range 2 take 66.4 ± 3.8 time units and 10 robots with comm range 5 take 71.8 ± 7.7 (mean ± standard deviation).
+Without radio (20 robots, comm range 0, the "without comms" case of the first experiment), no run reaches 80 %; with a long range (10 robots, comm range 5), maps spread faster at first, but fewer robots are left to explore, and 14 robots with comm range 2 catch up and pass 80 % first. The genetic algorithm stops on 11 robots with comm range 4 in 5 of 10 runs: this design is only 2.0 time units slower than the optimum, and the designs between them (12 robots with comm range 3: 65.5 time units; 13 robots with comm range 2: 65.8 time units) are slower than both. With a mutation rate of 0.3 instead of 0.6 (set `MUTATION_RATE = 0.3` in `examples/run_codesign.py`), it found the optimum in only 2 of 10 runs (up to 19.7 % above it).
 
-Reproduce: `.venv\Scripts\python examples/run_codesign.py` (convergence of each run: [docs/results/codesign.png](docs/results/codesign.png); every design within the budget: [docs/results/codesign.csv](docs/results/codesign.csv)).
+For a given comm range, more robots are never slower (in `codesign.csv`), so the best design for each range spends the whole budget:
+
+![Mean time to reach 80 % knowledge for the design with the most robots affordable at each comm range, from 20 robots without radio to 7 robots with comm range 8, and where the 10 GA runs ended](docs/results/codesign.png)
+
+The best design over 3 seeds is not clearly the best overall. In a separate check over 20 seeds (not part of the script), 14 robots with comm range 2 take 61.2 ± 3.5 time units, 11 robots with comm range 4 take 59.2 ± 6.0 and 10 robots with comm range 5 take 62.8 ± 8.3 (mean ± standard deviation). These differences are smaller than the spread between seeds. The robust result is therefore the shape of the trade-off rather than one single design: a radio is essential, and 10 to 14 robots with a comm range of 2 to 5 cells all perform about the same; 14 robots with comm range 2 vary the least from seed to seed.
+
+Reproduce: `.venv\Scripts\python examples/run_codesign.py` (every design within the budget: [docs/results/codesign.csv](docs/results/codesign.csv)).
 
 ## 7. Workflow
 

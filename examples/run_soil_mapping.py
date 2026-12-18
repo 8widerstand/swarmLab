@@ -18,8 +18,8 @@ RESULTS_DIR = Path(__file__).resolve().parent.parent / "results"
 SIZE = 20
 NUM_ROBOTS = 10
 SEEDS = [0, 1, 2, 3, 4]
-STEPS = 40
-DT = 0.5
+STEPS = 200
+DT = 0.1
 PLOTTED_SEED = 0
 
 
