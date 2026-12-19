@@ -7,16 +7,19 @@ from dataclasses import dataclass
 class Design:
     num_robots: int
     comm_range: int
+    speed: int = 1
 
     def __post_init__(self):
         if not isinstance(self.comm_range, int) or isinstance(self.comm_range, bool) or not 0 <= self.comm_range <= 8:
             raise ValueError("The communication range must be an integer between 0 and 8")
         if not isinstance(self.num_robots, int) or isinstance(self.num_robots, bool) or not 2 <= self.num_robots <= 20:
             raise ValueError("The number of robots must be an integer between 2 and 20")
+        if not isinstance(self.speed, int) or isinstance(self.speed, bool) or not 1 <= self.speed <= 3:
+            raise ValueError("The speed must be an integer between 1 and 3")
 
 
 def cost(design: Design) -> float:
-    return design.num_robots * (1 + 0.2 * design.comm_range)
+    return design.num_robots * (1 + 0.2 * design.comm_range + 0.5 * (design.speed ** 2 - 1))
 
 
 def is_feasible(design: Design, budget: float) -> bool:
@@ -24,24 +27,28 @@ def is_feasible(design: Design, budget: float) -> bool:
 
 
 def random_design(rng: random.Random) -> Design:
-    return Design(rng.randint(2, 20), rng.randint(0, 8))
+    return Design(rng.randint(2, 20), rng.randint(0, 8), rng.randint(1, 3))
 
 
 def crossover(design1: Design, design2: Design, rng: random.Random) -> Design:
     num_robots = design1.num_robots if rng.random() < 0.5 else design2.num_robots
     comm_range = design1.comm_range if rng.random() < 0.5 else design2.comm_range
-    return Design(num_robots, comm_range)
+    speed = design1.speed if rng.random() < 0.5 else design2.speed
+    return Design(num_robots, comm_range, speed)
 
 
 def mutate(design: Design, rng: random.Random, rate: float = 0.3) -> Design:
     num_robots = design.num_robots
     comm_range = design.comm_range
+    speed = design.speed
     if rng.random() < rate:
         num_robots = min(20, max(2, num_robots + rng.choice([-1, 1])))
     if rng.random() < rate:
         comm_range = min(8, max(0, comm_range + rng.choice([-1, 1])))
+    if rng.random() < rate:
+        speed = min(3, max(1, speed + rng.choice([-1, 1])))
 
-    return Design(num_robots, comm_range)
+    return Design(num_robots, comm_range, speed)
 
 
 def tournament(population, fitnesses, rng, k=3):

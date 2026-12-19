@@ -27,45 +27,50 @@ CURVE_DURATION = 100
 
 
 @cache
-def mean_time(num_robots: int, comm_range: int) -> float:
+def mean_time(num_robots: int, comm_range: int, speed: int) -> float:
     times = []
     for seed in SEEDS:
-        trial = run_trial(num_robots, comm_range > 0, seed, WORLD, speed=1.0, comm_range=float(comm_range),
+        trial = run_trial(num_robots, comm_range > 0, seed, WORLD, speed=float(speed), comm_range=float(comm_range),
                           dt=DT, max_steps=MAX_STEPS, target=0.8)
         times.append(trial["knowledge_time"] if trial["knowledge_time"] is not None else NOT_REACHED)
     return sum(times) / len(times)
 
 
 def fitness(design: Design) -> float:
-    return mean_time(design.num_robots, design.comm_range)
+    return mean_time(design.num_robots, design.comm_range, design.speed)
 
 
 def all_feasible_designs() -> list[Design]:
-    return [Design(n, r) for n in range(2, 21) for r in range(0, 9) if is_feasible(Design(n, r), BUDGET)]
+    return [Design(n, r, s) for n in range(2, 21) for r in range(0, 9) for s in range(1, 4)
+            if is_feasible(Design(n, r, s), BUDGET)]
 
 
-def plot_budget_edge(designs: list[Design], ga_ends: Counter, path: Path):
-    edge = {}
-    for design in designs:
-        if design.comm_range not in edge or design.num_robots > edge[design.comm_range].num_robots:
-            edge[design.comm_range] = design
-    ranges = sorted(edge)
-    times = [fitness(edge[r]) for r in ranges]
+def best_per_speed(designs: list[Design]) -> list[Design]:
+    speeds = sorted({design.speed for design in designs})
+    return [min((d for d in designs if d.speed == speed), key=fitness) for speed in speeds]
+
+
+def plot_best_per_speed(designs: list[Design], ga_ends: Counter, path: Path):
+    bests = best_per_speed(designs)
+    times = [fitness(design) for design in bests]
     best = min(times)
+    positions = range(len(bests))
     fig, ax = plt.subplots(figsize=(8, 4.6))
-    ax.bar(ranges, times, width=0.6, color=["#c8c8c8" if t >= NOT_REACHED else "#257de0" for t in times])
-    for r, t in zip(ranges, times):
+    ax.bar(positions, times, width=0.55, color=["#c8c8c8" if t >= NOT_REACHED else "#257de0" for t in times])
+    for x, design, t in zip(positions, bests, times):
         text = "never\nreaches 80 %" if t >= NOT_REACHED else f"{t:.1f}"
-        ax.text(r, t + 3, text, ha="center", va="bottom", fontsize=9, color="#191919",
+        ax.text(x, t + 1.5, text, ha="center", va="bottom", fontsize=10, color="#191919",
                 fontweight="bold" if t == best else "normal")
-        runs = ga_ends[edge[r]]
+        runs = ga_ends[design]
         if runs:
-            ax.text(r, t / 2, f"GA:\n{runs} runs", ha="center", va="center", fontsize=8, color="white")
-    ax.set_xticks(ranges, [f"range {r}\n{edge[r].num_robots} robots" for r in ranges], fontsize=8)
-    ax.set_ylim(0, NOT_REACHED * 1.2)
+            ax.text(x, t / 2, f"GA:\n{runs} of {sum(ga_ends.values())} runs", ha="center", va="center",
+                    fontsize=8, color="white")
+    ax.set_xticks(positions, [f"speed {d.speed}\n{d.num_robots} robots, comm range {d.comm_range}" for d in bests],
+                  fontsize=9)
+    ax.set_ylim(0, max(times) * 1.15)
     ax.set_ylabel("mean time to reach 80 % knowledge\n(time units, lower is better)", color="#666666")
-    ax.set_title(f"Budget {BUDGET}: the more radio range, the fewer robots (most robots affordable per range)\n"
-                 f"mean over {len(SEEDS)} seeds; best: {best:.1f}; GA: {sum(ga_ends[edge[r]] for r in ranges)} "
+    ax.set_title(f"Budget {BUDGET}: best design for each robot speed, mean over {len(SEEDS)} seeds\n"
+                 f"{len(designs)} designs within the budget; GA: {sum(ga_ends[d] for d in bests)} "
                  f"of {sum(ga_ends.values())} runs ended on these designs", fontsize=10, color="#191919")
     for side in ("top", "right"):
         ax.spines[side].set_visible(False)
@@ -77,7 +82,7 @@ def plot_budget_edge(designs: list[Design], ga_ends: Counter, path: Path):
 
 
 def knowledge_curve(design: Design, seed: int) -> list[float]:
-    robots = create_random_robots(design.num_robots, WORLD, speed=1.0, seed=seed)
+    robots = create_random_robots(design.num_robots, WORLD, speed=float(design.speed), seed=seed)
     simulation = Simulation(WORLD, robots, Comms(float(design.comm_range), enabled=design.comm_range > 0),
                             Metrics(), dt=DT)
     curve = [simulation.metrics.knowledge]
@@ -95,19 +100,19 @@ def plot_swarms(designs: list[Design], path: Path):
         mean = [100 * sum(values) / len(values) for values in zip(*curves)]
         radio = "no radio" if design.comm_range == 0 else f"comm range {design.comm_range}"
         ax.plot(times, mean, color=color, linewidth=2,
-                label=f"{design.num_robots} robots, {radio} (cost {cost(design):.1f})")
+                label=f"speed {design.speed}: {design.num_robots} robots, {radio} (cost {cost(design):.1f})")
     ax.axhline(80, color="#666666", linestyle="--", linewidth=1)
     ax.text(CURVE_DURATION, 81, "target: 80 %", ha="right", va="bottom", fontsize=9, color="#666666")
     ax.set_xlim(0, CURVE_DURATION)
     ax.set_ylim(0, 100)
     ax.set_xlabel("time (time units)", color="#666666")
     ax.set_ylabel("share of the map known per robot (%)", color="#666666")
-    ax.set_title(f"Three swarms with the same budget of {BUDGET}, mean over {len(SEEDS)} seeds", fontsize=11)
+    ax.set_title(f"Best design for each speed, budget {BUDGET}, mean over {len(SEEDS)} seeds", fontsize=11)
     for side in ("top", "right"):
         ax.spines[side].set_visible(False)
     ax.tick_params(colors="#666666")
     ax.grid(axis="y", color="#e6e6e6")
-    ax.legend(loc="center right", frameon=False, fontsize=9)
+    ax.legend(loc="lower right", frameon=False, fontsize=9)
     fig.tight_layout()
     path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(path, dpi=120)
@@ -132,11 +137,12 @@ def main():
     optimum = min(feasible, key=fitness)
     optimum_time = fitness(optimum)
 
-    rows = [{"num_robots": d.num_robots, "comm_range": d.comm_range, "cost": round(cost(d), 2),
+    rows = [{"num_robots": d.num_robots, "comm_range": d.comm_range, "speed": d.speed, "cost": round(cost(d), 2),
              "mean_knowledge_time": fitness(d)} for d in feasible]
-    save_csv(rows, RESULTS_DIR / "codesign.csv", fields=["num_robots", "comm_range", "cost", "mean_knowledge_time"])
-    plot_budget_edge(feasible, Counter(best for best, _, _ in runs), RESULTS_DIR / "codesign.png")
-    plot_swarms([Design(20, 0), Design(10, 5), optimum], RESULTS_DIR / "codesign_swarms.png")
+    save_csv(rows, RESULTS_DIR / "codesign.csv",
+             fields=["num_robots", "comm_range", "speed", "cost", "mean_knowledge_time"])
+    plot_best_per_speed(feasible, Counter(best for best, _, _ in runs), RESULTS_DIR / "codesign.png")
+    plot_swarms(best_per_speed(feasible), RESULTS_DIR / "codesign_swarms.png")
 
     print(f"Exhaustive, mean over {len(SEEDS)} seeds: {optimum}, cost {cost(optimum):.1f}, mean time {optimum_time:.1f} time units, "
           f"{len(feasible)} designs simulated")
