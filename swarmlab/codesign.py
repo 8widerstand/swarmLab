@@ -78,7 +78,11 @@ def evolve(fitness, budget, pop_size, generations, seed, mutation_rate=0.3):
             scores[design] = score(design, fitness, budget)
         return scores[design]
 
+    if not is_feasible(Design(2, 0, 1), budget):
+        raise ValueError(f"No design fits within the budget {budget}")
     population = [random_design(rng) for _ in range(pop_size)]
+    while not any(is_feasible(design, budget) for design in population):
+        population = [random_design(rng) for _ in range(pop_size)]
     history = []
 
     for _ in range(generations):

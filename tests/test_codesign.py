@@ -202,3 +202,10 @@ def test_evolve_scores_each_design_only_once():
 
     evolve(counted, budget=20, pop_size=12, generations=10, seed=0)
     assert len(calls) == len(set(calls))
+
+
+@pytest.mark.parametrize("seed", range(20))
+def test_evolve_with_a_tight_budget_returns_a_feasible_design(seed):
+    best, best_fitness, _ = evolve(distance_to_7_3, budget=4, pop_size=12, generations=5, seed=seed)
+    assert is_feasible(best, budget=4)
+    assert best_fitness != math.inf
