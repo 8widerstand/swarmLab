@@ -8,7 +8,7 @@ from swarmlab.codesign import (Design, cost, crossover, evolve, is_feasible, mut
 
 
 def distance_to_7_3(design):
-    return abs(design.num_robots - 7) + abs(design.comm_range - 3)
+    return abs(design.num_robots - 7) + abs(design.comm_range - 3) + abs(design.speed - 1)
 
 
 @pytest.mark.parametrize("num_robots, comm_range", [(10, 5), (2, 0), (20, 8)])
@@ -26,10 +26,36 @@ def test_invalid_design_raises_value_error(num_robots, comm_range):
         Design(num_robots, comm_range)
 
 
+def test_speed_defaults_to_1():
+    assert Design(10, 5).speed == 1
+
+
+@pytest.mark.parametrize("speed", [1, 2, 3])
+def test_valid_speed_is_accepted(speed):
+    assert Design(10, 2, speed).speed == speed
+
+
+@pytest.mark.parametrize("speed", [0, 4, -1, 1.5, 2.0, True, "2"])
+def test_invalid_speed_raises_value_error(speed):
+    with pytest.raises(ValueError):
+        Design(10, 2, speed)
+
+
 def test_cost_grows_with_robots_and_range():
     assert cost(Design(10, 5)) == pytest.approx(20.0)
     assert cost(Design(20, 0)) == pytest.approx(20.0)
     assert cost(Design(4, 8)) == pytest.approx(10.4)
+
+
+def test_cost_grows_with_the_square_of_the_speed():
+    assert cost(Design(14, 2, 1)) == pytest.approx(19.6)
+    assert cost(Design(6, 2, 2)) == pytest.approx(17.4)
+    assert cost(Design(4, 0, 3)) == pytest.approx(20.0)
+
+
+def test_faster_robots_can_go_over_the_budget():
+    assert is_feasible(Design(3, 2, 3), budget=20)
+    assert not is_feasible(Design(4, 2, 3), budget=20)
 
 
 def test_design_at_the_budget_is_feasible():
@@ -45,21 +71,29 @@ def test_random_design_stays_within_bounds():
     designs = [random_design(rng) for _ in range(1000)]
     assert {d.num_robots for d in designs} == set(range(2, 21))
     assert {d.comm_range for d in designs} == set(range(0, 9))
+    assert {d.speed for d in designs} == {1, 2, 3}
 
 
 def test_crossover_takes_each_gene_from_a_parent():
     rng = random.Random(0)
-    children = {crossover(Design(10, 2), Design(4, 7), rng) for _ in range(200)}
-    assert children == {Design(10, 2), Design(10, 7), Design(4, 2), Design(4, 7)}
+    children = {crossover(Design(10, 2, 1), Design(4, 7, 3), rng) for _ in range(400)}
+    assert children == {Design(n, r, s) for n in (10, 4) for r in (2, 7) for s in (1, 3)}
 
 
-@pytest.mark.parametrize("design", [Design(2, 0), Design(20, 8), Design(10, 4)])
+@pytest.mark.parametrize("design", [Design(2, 0, 1), Design(20, 8, 3), Design(10, 4, 2)])
 def test_mutate_stays_within_bounds(design):
     rng = random.Random(0)
     for _ in range(1000):
         mutated = mutate(design, rng, rate=1.0)
         assert abs(mutated.num_robots - design.num_robots) <= 1
         assert abs(mutated.comm_range - design.comm_range) <= 1
+        assert abs(mutated.speed - design.speed) <= 1
+
+
+def test_mutate_changes_the_speed():
+    rng = random.Random(0)
+    speeds = {mutate(Design(10, 4, 2), rng, rate=1.0).speed for _ in range(200)}
+    assert speeds == {1, 3}
 
 
 def test_mutate_with_rate_zero_keeps_the_design():
@@ -145,7 +179,7 @@ def test_evolve_without_any_feasible_design_raises_value_error():
 
 @pytest.mark.parametrize("seed", [0, 1, 2, 3, 4])
 def test_evolve_with_a_high_mutation_rate_still_finds_the_known_optimum(seed):
-    best, _, _ = evolve(distance_to_7_3, budget=20, pop_size=12, generations=10, seed=seed, mutation_rate=0.6)
+    best, _, _ = evolve(distance_to_7_3, budget=20, pop_size=12, generations=15, seed=seed, mutation_rate=0.6)
     assert best == Design(7, 3)
 
 
@@ -168,3 +202,10 @@ def test_evolve_scores_each_design_only_once():
 
     evolve(counted, budget=20, pop_size=12, generations=10, seed=0)
     assert len(calls) == len(set(calls))
+
+
+@pytest.mark.parametrize("seed", range(20))
+def test_evolve_with_a_tight_budget_returns_a_feasible_design(seed):
+    best, best_fitness, _ = evolve(distance_to_7_3, budget=4, pop_size=12, generations=5, seed=seed)
+    assert is_feasible(best, budget=4)
+    assert best_fitness != math.inf

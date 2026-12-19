@@ -24,7 +24,7 @@ Testing this with real robots is expensive, slow and risky, especially with 100 
 ### Experiments built on the engine
 1. **Scalability**: how do coverage and communication behave with 10, 100 and 1000 robots?
 2. **Soil mapping**: estimate a soil property map from the robots' samples (Gaussian process regression, iSDAsoil Ethiopia data).
-3. **Co-design optimisation**: use a genetic algorithm to find the best combination of robot parameters (for example, number of robots, sensor range or communication range).
+3. **Co-design optimisation**: use a genetic algorithm to find the best combination of robot parameters (for example, number of robots, communication range or speed).
 
 ## 3. Scope
 
@@ -140,24 +140,22 @@ Reproduce: `.venv\Scripts\python examples/run_soil_mapping.py` (raw data: [docs/
 
 ### Co-design with a genetic algorithm
 
-With a fixed budget, is it better to buy many robots or longer-range radios? A design is a number of robots (2 to 20) and a communication range (0 to 8 cells). Each robot costs `1 + 0.2 × comm range`, the budget is 20, and the goal is to reach 80 % knowledge as fast as possible. A hand-written genetic algorithm (tournament selection, crossover, ±1 mutation, elitism) searches for the best design; an exhaustive search over all 98 designs within the budget checks its answer.
+With a fixed budget, is it better to buy many robots, longer-range radios or faster robots? A design is a number of robots (2 to 20), a communication range (0 to 8 cells) and a speed (1, 2 or 3 cells per time unit). Each robot costs `1 + 0.2 × comm range + 0.5 × (speed² − 1)`: a faster motor costs more than in proportion, so a robot with speed 2 costs 1.5 more and a robot with speed 3 costs 4 more than a robot with speed 1. The budget is 20, and the goal is to reach 80 % knowledge as fast as possible. A hand-written genetic algorithm (tournament selection, crossover, ±1 mutation, elitism) searches for the best design; an exhaustive search over all 160 designs within the budget checks its answer.
 
-Setup: 20 × 20 cells, speed 1 cell per time unit, dt 0.1, at most 2000 steps. The fitness of a design is its mean time to reach 80 % knowledge over 3 seeds (200 time units if not reached). GA: 12 designs per generation, 10 generations, mutation rate 0.6, 10 runs with different seeds.
+Setup: 20 × 20 cells, dt 0.1, at most 2000 steps. The fitness of a design is its mean time to reach 80 % knowledge over 3 seeds (200 time units if not reached). GA: 12 designs per generation, 10 generations, mutation rate 0.6, 10 runs with different seeds.
 
-![Share of the map known per robot over 100 time units, mean over 3 seeds, for three swarms with the same budget of 20: 20 robots without radio, 10 robots with comm range 5, and 14 robots with comm range 2, with the 80 % target](docs/results/codesign_swarms.png)
+![Mean time to reach 80 % knowledge for the best design at each speed: 14 robots with comm range 2 at speed 1, 6 robots with comm range 4 at speed 2, 3 robots with comm range 8 at speed 3, and where the 10 GA runs ended](docs/results/codesign.png)
 
 | Method | Best design found | Mean time to reach 80 % knowledge (mean over 3 seeds) | Designs simulated per run |
 |---|---|---|---|
-| Exhaustive search | 14 robots, comm range 2 (cost 19.6) | 61.9 time units | 98 |
-| Genetic algorithm, 10 runs | 14 robots, comm range 2 in 5 runs; 11 robots, comm range 4 in 5 runs | 61.9 or 63.9 time units (at most 3.2 % above the optimum) | 30.4 on average |
+| Exhaustive search | 6 robots, comm range 4, speed 2 (cost 19.8) | 54.4 time units | 160 |
+| Genetic algorithm, 10 runs | the optimum in 4 runs; 5 robots, comm range 7, speed 2 in 3 runs; 14 robots, comm range 2, speed 1 in 1 run; 3 robots, comm range 8, speed 3 in 2 runs | 54.4 to 69.5 time units (1.0 % above the optimum in 3 runs, up to 27.7 % in the others) | 40.6 on average |
 
-Without radio (20 robots, comm range 0, the "without comms" case of the first experiment), no run reaches 80 %; with a long range (10 robots, comm range 5), maps spread faster at first, but fewer robots are left to explore, and 14 robots with comm range 2 catch up and pass 80 % first. The genetic algorithm stops on 11 robots with comm range 4 in 5 of 10 runs: this design is only 2.0 time units slower than the optimum, and the designs between them (12 robots with comm range 3: 65.5 time units; 13 robots with comm range 2: 65.8 time units) are slower than both. With a mutation rate of 0.3 instead of 0.6 (set `MUTATION_RATE = 0.3` in `examples/run_codesign.py`), it found the optimum in only 2 of 10 runs (up to 19.7 % above it).
+Speed 2 is the best compromise: the six best designs all have speed 2. With speed 1, the best design (14 robots, comm range 2) needs 61.9 time units; with speed 3, a robot costs at least 5, so only 3 or 4 robots are affordable, and the best one (3 robots, comm range 8) needs 69.5. The genetic algorithm is less reliable than with two parameters: the search space is larger, but it still simulates only 12 designs per generation for 10 generations. In 3 of 10 runs it stops on 5 robots with comm range 7 and speed 2, only 0.5 time units slower than the optimum; in 3 runs it stops on the best design of another speed.
 
-For a given comm range, more robots are never slower (in `codesign.csv`), so the best design for each range spends the whole budget:
+![Share of the map known per robot over 100 time units, mean over 3 seeds, for the best design at each speed, with the 80 % target](docs/results/codesign_swarms.png)
 
-![Mean time to reach 80 % knowledge for the design with the most robots affordable at each comm range, from 20 robots without radio to 7 robots with comm range 8, and where the 10 GA runs ended](docs/results/codesign.png)
-
-The best design over 3 seeds is not clearly the best overall. In a separate check over 20 seeds (not part of the script), 14 robots with comm range 2 take 61.2 ± 3.5 time units, 11 robots with comm range 4 take 59.2 ± 6.0 and 10 robots with comm range 5 take 62.8 ± 8.3 (mean ± standard deviation). These differences are smaller than the spread between seeds. The robust result is therefore the shape of the trade-off rather than one single design: a radio is essential, and 10 to 14 robots with a comm range of 2 to 5 cells all perform about the same; 14 robots with comm range 2 vary the least from seed to seed.
+The 3 robots with speed 3 learn the map fastest at first, but they are too few: the 6 robots with speed 2 pass them after about 30 time units and reach 80 % first. The ranking holds over more seeds: in a separate check over 20 seeds (not part of the script), 6 robots with comm range 4 and speed 2 take 55.1 ± 6.9 time units, 5 robots with comm range 7 and speed 2 take 59.2 ± 8.8, 14 robots with comm range 2 and speed 1 take 61.2 ± 3.5 and 3 robots with comm range 8 and speed 3 take 72.5 ± 15.4 (mean ± standard deviation). The gain of speed 2 over speed 1 (6.1 time units) is about 3.5 times its standard error, so it is not an artefact of the seeds. The result depends on the cost model: with a linear price (`0.5 × (speed − 1)`), speed 3 always won, because 3 robots at speed 3 travel as far as 9 robots at speed 1 for a lower price.
 
 Reproduce: `.venv\Scripts\python examples/run_codesign.py` (every design within the budget: [docs/results/codesign.csv](docs/results/codesign.csv)).
 
