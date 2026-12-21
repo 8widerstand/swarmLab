@@ -105,3 +105,14 @@ def test_frontier_strategy_runs_and_is_recorded(world):
 def test_unknown_strategy_raises_value_error(world):
     with pytest.raises(ValueError):
         trial(world, strategy="spiral")
+
+
+def test_small_battery_limits_the_knowledge(world):
+    unlimited = run_trial(3, True, 0, world, max_steps=50, target=1.0)
+    limited = run_trial(3, True, 0, world, max_steps=50, target=1.0, battery=2)
+    assert limited["knowledge"] < unlimited["knowledge"]
+
+
+def test_battery_with_frontier_robots_raises_value_error(world):
+    with pytest.raises(ValueError):
+        run_trial(3, True, 0, world, strategy="frontier", battery=10)

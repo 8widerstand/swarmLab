@@ -13,13 +13,16 @@ CSV_FIELDS = ["num_robots", "comms", "seed", "coverage", "knowledge",
 
 def run_trial(num_robots: int, comms_enabled: bool, seed: int, world: World,
               speed: float = 1.0, comm_range: float = 3.0, dt: float = 1.0,
-              max_steps: int = 200, target: float = 0.8, strategy: str = "random") -> dict:
+              max_steps: int = 200, target: float = 0.8, strategy: str = "random",
+              battery: float | None = None) -> dict:
     if not isinstance(max_steps, int) or isinstance(max_steps, bool) or max_steps < 0:
         raise ValueError("max_steps must be a non-negative integer")
 
     if strategy == "random":
-        robots = create_random_robots(num_robots, world, speed, seed)
+        robots = create_random_robots(num_robots, world, speed, seed, battery)
     elif strategy == "frontier":
+        if battery is not None:
+            raise ValueError("A limited battery is only supported with the 'random' strategy")
         robots = create_frontier_robots(num_robots, world, speed, seed)
     else:
         raise ValueError(f"strategy must be 'random' or 'frontier', got {strategy!r}")

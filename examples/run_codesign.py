@@ -4,7 +4,7 @@ from pathlib import Path
 
 import matplotlib.pyplot as plt
 
-from swarmlab.codesign import Design, cost, evolve, is_feasible
+from swarmlab.codesign import Design, battery_capacity, cost, evolve, is_feasible
 from swarmlab.comms import Comms
 from swarmlab.experiment import run_trial, save_csv
 from swarmlab.metrics import Metrics
@@ -27,22 +27,20 @@ CURVE_DURATION = 100
 
 
 @cache
-def mean_time(num_robots: int, comm_range: int, speed: int) -> float:
+def fitness(design: Design) -> float:
     times = []
     for seed in SEEDS:
-        trial = run_trial(num_robots, comm_range > 0, seed, WORLD, speed=float(speed), comm_range=float(comm_range),
-                          dt=DT, max_steps=MAX_STEPS, target=0.8)
+        trial = run_trial(design.num_robots, design.comm_range > 0, seed, WORLD, speed=float(design.speed),
+                          comm_range=float(design.comm_range), dt=DT, max_steps=MAX_STEPS, target=0.8,
+                          battery=battery_capacity(design))
         times.append(trial["knowledge_time"] if trial["knowledge_time"] is not None else NOT_REACHED)
     return sum(times) / len(times)
 
 
-def fitness(design: Design) -> float:
-    return mean_time(design.num_robots, design.comm_range, design.speed)
-
-
 def all_feasible_designs() -> list[Design]:
-    return [Design(n, r, s) for n in range(2, 21) for r in range(0, 9) for s in range(1, 4)
-            if is_feasible(Design(n, r, s), BUDGET)]
+    designs = [Design(n, r, s, b) for n in range(2, 21) for r in range(0, 9) for s in range(1, 4)
+               for b in range(1, 4)]
+    return [design for design in designs if is_feasible(design, BUDGET)]
 
 
 def best_per_speed(designs: list[Design]) -> list[Design]:
@@ -82,7 +80,8 @@ def plot_best_per_speed(designs: list[Design], ga_ends: Counter, path: Path):
 
 
 def knowledge_curve(design: Design, seed: int) -> list[float]:
-    robots = create_random_robots(design.num_robots, WORLD, speed=float(design.speed), seed=seed)
+    robots = create_random_robots(design.num_robots, WORLD, speed=float(design.speed), seed=seed,
+                                  battery=battery_capacity(design))
     simulation = Simulation(WORLD, robots, Comms(float(design.comm_range), enabled=design.comm_range > 0),
                             Metrics(), dt=DT)
     curve = [simulation.metrics.knowledge]
@@ -137,10 +136,10 @@ def main():
     optimum = min(feasible, key=fitness)
     optimum_time = fitness(optimum)
 
-    rows = [{"num_robots": d.num_robots, "comm_range": d.comm_range, "speed": d.speed, "cost": round(cost(d), 2),
-             "mean_knowledge_time": fitness(d)} for d in feasible]
+    rows = [{"num_robots": d.num_robots, "comm_range": d.comm_range, "speed": d.speed, "battery": d.battery,
+             "cost": round(cost(d), 2), "mean_knowledge_time": fitness(d)} for d in feasible]
     save_csv(rows, RESULTS_DIR / "codesign.csv",
-             fields=["num_robots", "comm_range", "speed", "cost", "mean_knowledge_time"])
+             fields=["num_robots", "comm_range", "speed", "battery", "cost", "mean_knowledge_time"])
     plot_best_per_speed(feasible, Counter(best for best, _, _ in runs), RESULTS_DIR / "codesign.png")
     plot_swarms(best_per_speed(feasible), RESULTS_DIR / "codesign_swarms.png")
 

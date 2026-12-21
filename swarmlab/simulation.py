@@ -5,6 +5,9 @@ from swarmlab.vector2d import Vector2D
 from swarmlab.metrics import Metrics
 
 
+EMPTY_BATTERY = 1e-9
+
+
 class Simulation:
     def __init__(self, world: World, robots: list[Robot], comms: Comms, metrics: Metrics, dt: float = 1.0):
         self.robots = robots
@@ -30,8 +33,12 @@ class Simulation:
 
     def step(self):
         for robot in self.robots:
+            if robot.battery is not None and robot.battery <= EMPTY_BATTERY:
+                continue
             old_position = robot.position
             robot.move(self.dt)
+            if robot.battery is not None:
+                robot.battery -= old_position.distance_to(robot.position)
             _bounce_robot(robot, self.world, old_position)
             robot.map_cell(self.world)
         self.comms.deliver(self.robots)

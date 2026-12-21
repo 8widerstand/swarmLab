@@ -59,3 +59,13 @@ def test_map_cell_after_move_maps_new_cell():
     robot.move(1)
     robot.map_cell(world)
     assert Cell(row=0, col=1) in robot.mapped_cells
+
+
+def test_battery_is_unlimited_by_default():
+    assert SimRobot(robot_id=1, position=Vector2D(0, 0)).battery is None
+
+
+@pytest.mark.parametrize("battery", [0, -1, True, "2", float("nan")])
+def test_invalid_battery_raises_value_error(battery):
+    with pytest.raises(ValueError):
+        SimRobot(robot_id=1, position=Vector2D(0, 0), battery=battery)

@@ -171,3 +171,43 @@ def test_comms_increase_knowledge_but_not_coverage(world):
     without_comms = run(enabled=False)
     assert with_comms.coverage == pytest.approx(without_comms.coverage)
     assert with_comms.knowledge > without_comms.knowledge
+
+
+@pytest.mark.parametrize("dt, steps", [(1.0, 5), (0.1, 50)])
+def test_robot_stops_when_its_battery_is_empty(world, dt, steps):
+    robot = SimRobot(robot_id=1, position=Vector2D(0.5, 0.5), velocity=Vector2D(1, 0), battery=2)
+    simulation = make_simulation(world, [robot], dt=dt)
+    for _ in range(steps):
+        simulation.step()
+    assert robot.position.x == pytest.approx(2.5)
+    assert robot.battery == pytest.approx(0)
+
+
+def test_faster_robot_empties_its_battery_sooner(world):
+    slow = SimRobot(robot_id=1, position=Vector2D(0.5, 0.5), velocity=Vector2D(1, 0), battery=4)
+    fast = SimRobot(robot_id=2, position=Vector2D(0.5, 5.5), velocity=Vector2D(2, 0), battery=4)
+    simulation = make_simulation(world, [slow, fast])
+    simulation.step()
+    simulation.step()
+    assert slow.battery == pytest.approx(2)
+    assert fast.battery == pytest.approx(0)
+
+
+def test_robot_without_battery_limit_keeps_moving(world):
+    robot = SimRobot(robot_id=1, position=Vector2D(0.5, 0.5), velocity=Vector2D(1, 0))
+    simulation = make_simulation(world, [robot])
+    for _ in range(5):
+        simulation.step()
+    assert robot.position == Vector2D(5.5, 0.5)
+    assert robot.battery is None
+
+
+def test_robot_with_an_empty_battery_still_exchanges_maps(world):
+    stopped = SimRobot(robot_id=1, position=Vector2D(0.5, 0.5), velocity=Vector2D(1, 0), battery=1)
+    moving = SimRobot(robot_id=2, position=Vector2D(1.5, 2.5), velocity=Vector2D(1, 0))
+    simulation = make_simulation(world, [stopped, moving], comm_range=3)
+    simulation.step()
+    simulation.step()
+    assert stopped.position == Vector2D(1.5, 0.5)
+    assert world.cell_at(Vector2D(3.5, 2.5)) in stopped.mapped_cells
+    assert world.cell_at(Vector2D(0.5, 0.5)) in moving.mapped_cells
