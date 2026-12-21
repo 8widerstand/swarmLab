@@ -3,6 +3,7 @@ from pathlib import Path
 
 from swarmlab.comms import Comms
 from swarmlab.metrics import Metrics
+from swarmlab.progress import progress
 from swarmlab.scenario import create_frontier_robots, create_random_robots
 from swarmlab.simulation import Simulation
 from swarmlab.world import World
@@ -51,13 +52,14 @@ def run_trial(num_robots: int, comms_enabled: bool, seed: int, world: World,
     }
 
 
-def run_experiment(robot_counts: list[int], seeds: list[int], world: World, **params) -> list[dict]:
-    results = []
-    for num_robots in robot_counts:
-        for comms_enabled in (False, True):
-            for seed in seeds:
-                results.append(run_trial(num_robots, comms_enabled, seed, world, **params))
-    return results
+def run_experiment(robot_counts: list[int], seeds: list[int], world: World,
+                   show_progress: bool = False, **params) -> list[dict]:
+    trials = [(num_robots, comms_enabled, seed)
+              for num_robots in robot_counts for comms_enabled in (False, True) for seed in seeds]
+    results = (run_trial(*trial, world, **params) for trial in trials)
+    if show_progress:
+        results = progress(results, len(trials), "Simulating runs")
+    return list(results)
 
 
 def save_csv(results: list[dict], path, fields: list[str] = CSV_FIELDS) -> None:

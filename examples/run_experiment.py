@@ -51,7 +51,7 @@ def main():
         raise ValueError(f"PLOTTED_ROBOT_COUNT ({PLOTTED_ROBOT_COUNT}) must be one of ROBOT_COUNTS {ROBOT_COUNTS}")
     world = World(width=20, height=20, cell_size=1)
     results = run_experiment(ROBOT_COUNTS, SEEDS, world, speed=1.0, comm_range=3.0,
-                             dt=DT, max_steps=MAX_STEPS, target=0.8)
+                             dt=DT, max_steps=MAX_STEPS, target=0.8, show_progress=True)
     save_csv(results, RESULTS_DIR / "experiment.csv")
     plot_knowledge_over_time(results, PLOTTED_ROBOT_COUNT, RESULTS_DIR / "knowledge_over_time.png")
     print_summary(results)

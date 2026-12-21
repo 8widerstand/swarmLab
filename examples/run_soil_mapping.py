@@ -8,6 +8,7 @@ from sklearn.exceptions import ConvergenceWarning
 from swarmlab.comms import Comms
 from swarmlab.experiment import save_csv
 from swarmlab.metrics import Metrics
+from swarmlab.progress import progress
 from swarmlab.scenario import create_random_robots
 from swarmlab.simulation import Simulation
 from swarmlab.soil import back_transform, block_mean, estimate_map, make_soil_field, rmse, samples_from_cells
@@ -69,7 +70,9 @@ def print_summary(results: list[dict]):
 
 
 def run_case(fields: dict, world: World, csv_name: str, png_name: str, label: str):
-    results = [run_trial(seed, comms, world, fields[seed]) for comms in (False, True) for seed in SEEDS]
+    trials = [(seed, comms) for comms in (False, True) for seed in SEEDS]
+    results = (run_trial(seed, comms, world, fields[seed]) for seed, comms in trials)
+    results = list(progress(results, len(trials), label))
     save_csv(results, RESULTS_DIR / csv_name, fields=["comms", "seed", "samples", "rmse", "baseline_rmse"])
     plotted = next(r for r in results if r["comms"] and r["seed"] == PLOTTED_SEED)
     plot_maps(plotted, RESULTS_DIR / png_name, label)
