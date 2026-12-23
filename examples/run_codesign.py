@@ -1,4 +1,3 @@
-import math
 import os
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
@@ -36,15 +35,10 @@ class Evaluation(NamedTuple):
     mean_knowledge: float
 
 
-def steps_until_maps_are_final(design: Design) -> int:
-    steps_until_empty = math.ceil(battery_capacity(design) / (design.speed * DT)) + 1
-    return min(MAX_STEPS, steps_until_empty + design.num_robots)
-
-
 def evaluate(design: Design) -> Evaluation:
     trials = [run_trial(design.num_robots, design.comm_range > 0, seed, WORLD, speed=float(design.speed),
-                        comm_range=float(design.comm_range), dt=DT, max_steps=steps_until_maps_are_final(design),
-                        target=0.8, battery=battery_capacity(design)) for seed in SEEDS]
+                        comm_range=float(design.comm_range), dt=DT, max_steps=MAX_STEPS, target=0.8,
+                        battery=battery_capacity(design)) for seed in SEEDS]
     reached = [trial["knowledge_time"] for trial in trials if trial["knowledge_time"] is not None]
     total_time = sum(reached) + NOT_REACHED * (len(trials) - len(reached))
     return Evaluation(total_time / len(trials), len(reached), sum(t["knowledge"] for t in trials) / len(trials))

@@ -149,13 +149,13 @@ Setup: 20 × 20 cells, dt 0.1. The fitness of a design is its mean time to reach
 | Method | Best design found | Mean time to reach 80 % knowledge (mean over 20 seeds) | Designs evaluated per run |
 |---|---|---|---|
 | Exhaustive search | 9 robots, comm range 3, speed 1, battery 3 (cost 19.8) | 78.7 time units | 408 |
-| Genetic algorithm, 10 runs | the same design in all 10 runs | 78.7 time units | 95.4 on average |
+| Genetic algorithm, 10 runs | the same design in all 10 runs | 78.7 time units | 94.8 on average |
 
-**The battery decides which designs work.** None of the 160 designs with battery 1 reaches 80 % for any seed. With battery 2, a robot with speed 1 stops after 80 time units, about the time the swarm needs, so even the best design (11 robots, comm range 2) fails for 2 of 20 seeds. Only 9 designs reach 80 % for all 20 seeds, and all of them have battery 3 and speed 1.
+**The battery decides which designs work.** None of the 160 designs with battery 1 reaches 80 % for any seed. With battery 2, a robot with speed 1 stops after about 80 time units, close to the time the swarm needs, so even the best design (11 robots, comm range 2) fails for 2 of 20 seeds. Only 10 designs reach 80 % for all 20 seeds, and all of them have battery 3 and speed 1.
 
-**Speed does not pay off here.** A faster robot does not travel further on the same battery, but it costs more, so fewer robots are affordable: the best design with speed 2 reaches 80 % for only 6 of 20 seeds, and no design with speed 3 ever does. This depends on the chosen prices and battery sizes.
+**Speed does not pay off here.** A faster robot does not travel further on the same battery, but it costs more, so fewer robots are affordable: the best design with speed 2 reaches 80 % for only 7 of 20 seeds, and no design with speed 3 ever does. This depends on the chosen prices and battery sizes.
 
-![Share of the map known per robot over 120 time units, mean over 20 seeds, for the best design at each battery level, with the 80 % target; the curves of batteries 1 and 2 become flat when the batteries are empty, after 40 and 80 time units](docs/results/codesign_swarms.png)
+![Share of the map known per robot over 120 time units, mean over 20 seeds, for the best design at each battery level, with the 80 % target; the curves of batteries 1 and 2 become flat when the batteries are empty, after about 40 and 80 time units](docs/results/codesign_swarms.png)
 
 Several designs are about equally good: 8 robots with comm range 4 (80.1 time units) and 10 robots with comm range 2 (80.4), both with speed 1 and battery 3, are less than 2 time units slower than the best one, which is less than two standard errors of the difference. The number of seeds matters: over 3 seeds, the best design was 10 robots with comm range 3 and battery 2 (72.4 time units), but over 20 seeds it fails 3 times (90.0).
 

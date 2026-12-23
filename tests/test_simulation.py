@@ -211,3 +211,24 @@ def test_robot_with_an_empty_battery_still_exchanges_maps(world):
     assert stopped.position == Vector2D(1.5, 0.5)
     assert world.cell_at(Vector2D(3.5, 2.5)) in stopped.mapped_cells
     assert world.cell_at(Vector2D(0.5, 0.5)) in moving.mapped_cells
+
+
+@pytest.mark.parametrize("speed, battery", [(1, 0.5), (1, 2.5), (3, 4)])
+def test_robot_never_travels_further_than_its_battery(world, speed, battery):
+    robot = SimRobot(robot_id=1, position=Vector2D(0.5, 0.5), velocity=Vector2D(speed, 0), battery=battery)
+    simulation = make_simulation(world, [robot])
+    for _ in range(5):
+        simulation.step()
+    assert robot.position.x == pytest.approx(0.5 + battery)
+    assert robot.battery == pytest.approx(0)
+
+
+def test_bounce_does_not_use_the_battery(world):
+    robot = SimRobot(robot_id=1, position=Vector2D(9.5, 0.5), velocity=Vector2D(1, 0), battery=1)
+    simulation = make_simulation(world, [robot])
+    simulation.step()
+    assert robot.position == Vector2D(9.5, 0.5)
+    assert robot.battery == 1
+    simulation.step()
+    assert robot.position == Vector2D(8.5, 0.5)
+    assert robot.battery == pytest.approx(0)

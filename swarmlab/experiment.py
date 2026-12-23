@@ -5,7 +5,7 @@ from swarmlab.comms import Comms
 from swarmlab.metrics import Metrics
 from swarmlab.progress import progress
 from swarmlab.scenario import create_frontier_robots, create_random_robots
-from swarmlab.simulation import Simulation
+from swarmlab.simulation import Simulation, battery_is_empty
 from swarmlab.world import World
 
 CSV_FIELDS = ["num_robots", "comms", "seed", "coverage", "knowledge",
@@ -32,7 +32,10 @@ def run_trial(num_robots: int, comms_enabled: bool, seed: int, world: World,
 
     knowledge_history = [simulation.metrics.knowledge]
     steps = 0
-    while steps < max_steps and simulation.metrics.knowledge_time is None:
+    steps_since_empty = 0
+    while steps < max_steps and simulation.metrics.knowledge_time is None and steps_since_empty <= num_robots:
+        if all(battery_is_empty(robot) for robot in robots):
+            steps_since_empty += 1
         simulation.step()
         knowledge_history.append(simulation.metrics.knowledge)
         steps += 1
