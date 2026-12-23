@@ -2,7 +2,11 @@ import csv
 
 import pytest
 
+from swarmlab.comms import Comms
 from swarmlab.experiment import run_experiment, run_trial, save_csv
+from swarmlab.metrics import Metrics
+from swarmlab.scenario import create_random_robots
+from swarmlab.simulation import Simulation
 from swarmlab.world import World
 
 
@@ -105,3 +109,31 @@ def test_frontier_strategy_runs_and_is_recorded(world):
 def test_unknown_strategy_raises_value_error(world):
     with pytest.raises(ValueError):
         trial(world, strategy="spiral")
+
+
+def test_small_battery_limits_the_knowledge(world):
+    unlimited = run_trial(3, True, 0, world, max_steps=50, target=1.0)
+    limited = run_trial(3, True, 0, world, max_steps=50, target=1.0, battery=2)
+    assert limited["knowledge"] < unlimited["knowledge"]
+
+
+def test_battery_with_frontier_robots_raises_value_error(world):
+    with pytest.raises(ValueError):
+        run_trial(3, True, 0, world, strategy="frontier", battery=10)
+
+
+def test_trial_stops_once_every_battery_is_empty(world):
+    trial = run_trial(3, True, 0, world, max_steps=1000, target=1.0, battery=5)
+    assert trial["steps"] < 100
+
+
+@pytest.mark.parametrize("seed", range(5))
+def test_stopping_with_empty_batteries_does_not_change_the_knowledge(seed):
+    big_world = World(width=20, height=20, cell_size=1)
+    trial = run_trial(8, True, seed, big_world, comm_range=4.0, dt=0.1, max_steps=2000, target=1.0, battery=40)
+    robots = create_random_robots(8, big_world, speed=1.0, seed=seed, battery=40)
+    simulation = Simulation(big_world, robots, Comms(4.0), Metrics(), dt=0.1)
+    for _ in range(1000):
+        simulation.step()
+    assert trial["steps"] < 1000
+    assert trial["knowledge"] == simulation.metrics.knowledge

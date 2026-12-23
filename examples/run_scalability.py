@@ -4,6 +4,7 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 
 from swarmlab.performance import measure_performance
+from swarmlab.progress import progress
 from swarmlab.world import World
 
 RESULTS_DIR = Path(__file__).resolve().parent.parent / "results"
@@ -52,7 +53,8 @@ def print_summary(results: list[dict]):
 
 def main():
     world = World(width=50, height=50, cell_size=1)
-    results = [measure_performance(n, world, seed=0, steps=STEPS) for n in ROBOT_COUNTS]
+    measurements = (measure_performance(n, world, seed=0, steps=STEPS) for n in ROBOT_COUNTS)
+    results = list(progress(measurements, len(ROBOT_COUNTS), "Measuring swarm sizes"))
     save_csv(results, RESULTS_DIR / "scalability.csv")
     plot_scalability(results, RESULTS_DIR / "scalability.png")
     print_summary(results)

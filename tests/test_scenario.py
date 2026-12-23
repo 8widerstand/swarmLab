@@ -85,3 +85,8 @@ def test_frontier_robots_start_where_random_robots_start():
 def test_frontier_robots_are_frontier_robots():
     robots = create_frontier_robots(3, World(20, 20, 1), speed=1.0, seed=0)
     assert all(isinstance(r, FrontierRobot) for r in robots)
+
+
+def test_random_robots_get_the_requested_battery(world):
+    assert all(robot.battery == 40 for robot in create_random_robots(3, world, speed=1, seed=0, battery=40))
+    assert all(robot.battery is None for robot in create_random_robots(3, world, speed=1, seed=0))

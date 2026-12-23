@@ -4,6 +4,7 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 
 from swarmlab.experiment import run_trial, save_csv
+from swarmlab.progress import progress
 from swarmlab.world import World
 
 RESULTS_DIR = Path(__file__).resolve().parent.parent / "results"
@@ -16,16 +17,18 @@ STRATEGIES = ["random", "frontier"]
 COMMS = [("no comms", False, 0.0), ("range 2", True, 2.0), ("range 5", True, 5.0), ("unlimited", True, math.inf)]
 
 
+def run_one(world: World, strategy: str, comms: tuple[str, bool, float], seed: int) -> dict:
+    label, enabled, comm_range = comms
+    result = run_trial(NUM_ROBOTS, enabled, seed, world, speed=1.0, comm_range=comm_range, dt=DT,
+                       max_steps=MAX_STEPS, target=0.8, strategy=strategy)
+    result["comm_setting"] = label
+    return result
+
+
 def run_all(world: World) -> list[dict]:
-    results = []
-    for strategy in STRATEGIES:
-        for label, enabled, comm_range in COMMS:
-            for seed in SEEDS:
-                result = run_trial(NUM_ROBOTS, enabled, seed, world, speed=1.0, comm_range=comm_range, dt=DT,
-                                   max_steps=MAX_STEPS, target=0.8, strategy=strategy)
-                result["comm_setting"] = label
-                results.append(result)
-    return results
+    trials = [(strategy, comms, seed) for strategy in STRATEGIES for comms in COMMS for seed in SEEDS]
+    results = (run_one(world, *trial) for trial in trials)
+    return list(progress(results, len(trials), "Simulating runs"))
 
 
 def mean_time(results: list[dict], strategy: str, label: str) -> tuple[float, int]:

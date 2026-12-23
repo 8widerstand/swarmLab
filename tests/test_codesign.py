@@ -3,12 +3,13 @@ import random
 
 import pytest
 
-from swarmlab.codesign import (Design, cost, crossover, evolve, is_feasible, mutate, random_design,
+from swarmlab.codesign import (Design, battery_capacity, cost, crossover, evolve, is_feasible, mutate, random_design,
                                score, tournament)
 
 
 def distance_to_7_3(design):
-    return abs(design.num_robots - 7) + abs(design.comm_range - 3) + abs(design.speed - 1)
+    return abs(design.num_robots - 7) + abs(design.comm_range - 3) + abs(design.speed - 1) \
+        + abs(design.battery - 1)
 
 
 @pytest.mark.parametrize("num_robots, comm_range", [(10, 5), (2, 0), (20, 8)])
@@ -39,6 +40,26 @@ def test_valid_speed_is_accepted(speed):
 def test_invalid_speed_raises_value_error(speed):
     with pytest.raises(ValueError):
         Design(10, 2, speed)
+
+
+def test_battery_defaults_to_1():
+    assert Design(10, 5, 2).battery == 1
+
+
+@pytest.mark.parametrize("battery", [0, 4, -1, 1.5, 2.0, True, "2"])
+def test_invalid_battery_raises_value_error(battery):
+    with pytest.raises(ValueError):
+        Design(10, 2, 1, battery)
+
+
+@pytest.mark.parametrize("battery, cells", [(1, 40), (2, 80), (3, 120)])
+def test_battery_capacity_is_40_cells_per_level(battery, cells):
+    assert battery_capacity(Design(10, 2, 1, battery)) == cells
+
+
+def test_cost_grows_with_the_battery():
+    assert cost(Design(6, 4, 2, 1)) == pytest.approx(19.8)
+    assert cost(Design(5, 4, 2, 3)) == pytest.approx(19.5)
 
 
 def test_cost_grows_with_robots_and_range():
@@ -72,15 +93,16 @@ def test_random_design_stays_within_bounds():
     assert {d.num_robots for d in designs} == set(range(2, 21))
     assert {d.comm_range for d in designs} == set(range(0, 9))
     assert {d.speed for d in designs} == {1, 2, 3}
+    assert {d.battery for d in designs} == {1, 2, 3}
 
 
 def test_crossover_takes_each_gene_from_a_parent():
     rng = random.Random(0)
-    children = {crossover(Design(10, 2, 1), Design(4, 7, 3), rng) for _ in range(400)}
-    assert children == {Design(n, r, s) for n in (10, 4) for r in (2, 7) for s in (1, 3)}
+    children = {crossover(Design(10, 2, 1, 1), Design(4, 7, 3, 2), rng) for _ in range(1000)}
+    assert children == {Design(n, r, s, b) for n in (10, 4) for r in (2, 7) for s in (1, 3) for b in (1, 2)}
 
 
-@pytest.mark.parametrize("design", [Design(2, 0, 1), Design(20, 8, 3), Design(10, 4, 2)])
+@pytest.mark.parametrize("design", [Design(2, 0, 1, 1), Design(20, 8, 3, 3), Design(10, 4, 2, 2)])
 def test_mutate_stays_within_bounds(design):
     rng = random.Random(0)
     for _ in range(1000):
@@ -88,12 +110,19 @@ def test_mutate_stays_within_bounds(design):
         assert abs(mutated.num_robots - design.num_robots) <= 1
         assert abs(mutated.comm_range - design.comm_range) <= 1
         assert abs(mutated.speed - design.speed) <= 1
+        assert abs(mutated.battery - design.battery) <= 1
 
 
 def test_mutate_changes_the_speed():
     rng = random.Random(0)
     speeds = {mutate(Design(10, 4, 2), rng, rate=1.0).speed for _ in range(200)}
     assert speeds == {1, 3}
+
+
+def test_mutate_changes_the_battery():
+    rng = random.Random(0)
+    batteries = {mutate(Design(10, 4, 2, 2), rng, rate=1.0).battery for _ in range(200)}
+    assert batteries == {1, 3}
 
 
 def test_mutate_with_rate_zero_keeps_the_design():
@@ -179,7 +208,7 @@ def test_evolve_without_any_feasible_design_raises_value_error():
 
 @pytest.mark.parametrize("seed", [0, 1, 2, 3, 4])
 def test_evolve_with_a_high_mutation_rate_still_finds_the_known_optimum(seed):
-    best, _, _ = evolve(distance_to_7_3, budget=20, pop_size=12, generations=15, seed=seed, mutation_rate=0.6)
+    best, _, _ = evolve(distance_to_7_3, budget=20, pop_size=12, generations=25, seed=seed, mutation_rate=0.6)
     assert best == Design(7, 3)
 
 

@@ -7,12 +7,13 @@ from swarmlab.world import World
 from swarmlab.frontier_robot import FrontierRobot
 
 
-def create_random_robots(number: int, world: World, speed: float, seed: int) -> list[SimRobot]:
+def create_random_robots(number: int, world: World, speed: float, seed: int,
+                         battery: float | None = None) -> list[SimRobot]:
     _validate_parameters(number, speed, seed)
     robots = []
     for robot_id, (position, angle) in enumerate(_create_start_states(number, world, seed)):
         velocity = Vector2D(speed * math.cos(angle), speed * math.sin(angle))
-        robots.append(SimRobot(robot_id, position, velocity))
+        robots.append(SimRobot(robot_id, position, velocity, battery))
     return robots
 
 

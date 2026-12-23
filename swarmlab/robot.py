@@ -1,4 +1,6 @@
 from abc import ABC, abstractmethod
+from numbers import Real
+
 from swarmlab.cell import Cell
 from swarmlab.vector2d import Vector2D
 from swarmlab.world import World
@@ -6,9 +8,13 @@ from swarmlab.message import Message
 
 
 class Robot(ABC):
-    def __init__(self, robot_id: int, position: Vector2D, velocity: Vector2D | None = None):
+    def __init__(self, robot_id: int, position: Vector2D, velocity: Vector2D | None = None,
+                 battery: float | None = None):
+        if battery is not None and (not isinstance(battery, Real) or isinstance(battery, bool) or not battery > 0):
+            raise ValueError(f"Battery is {battery} but must be a positive number, or None if unlimited")
         self.robot_id = robot_id
         self.position = position
+        self.battery = battery
         self.mapped_cells: set[Cell] = set()
         self.velocity: Vector2D
         if velocity is None:
