@@ -1,3 +1,5 @@
+import pytest
+
 from swarmlab.cell import Cell
 from swarmlab.comms import Comms
 from swarmlab.sim_robot import SimRobot
@@ -107,3 +109,77 @@ def test_message_count_adds_up_over_deliveries():
     comms.deliver([a, b])
     comms.deliver([a, b])
     assert comms.messages_sent == 4
+
+
+def lost_after_each_delivery(loss_rate, seed=0, deliveries=500):
+    a, b = make_robots(0.5, 2.5)
+    comms = Comms(comm_range=3, loss_rate=loss_rate, seed=seed)
+    history = []
+    for _ in range(deliveries):
+        comms.deliver([a, b])
+        history.append(comms.messages_lost)
+    assert comms.messages_sent == 2 * deliveries
+    return history
+
+
+def test_no_message_is_lost_by_default():
+    a, b = make_robots(0.5, 2.5)
+    comms = Comms(comm_range=3)
+    comms.deliver([a, b])
+    assert comms.messages_lost == 0
+
+
+def test_loss_rate_zero_loses_no_message():
+    assert lost_after_each_delivery(loss_rate=0)[-1] == 0
+
+
+def test_loss_rate_one_loses_every_message():
+    a, b = make_robots(0.5, 2.5)
+    comms = Comms(comm_range=3, loss_rate=1)
+    comms.deliver([a, b])
+    assert comms.messages_sent == comms.messages_lost == 2
+    assert a.mapped_cells == {Cell(0, 0)}
+    assert b.mapped_cells == {Cell(0, 2)}
+
+
+@pytest.mark.parametrize("loss_rate", [0.1, 0.3, 0.9])
+def test_share_of_lost_messages_is_close_to_the_loss_rate(loss_rate):
+    assert lost_after_each_delivery(loss_rate)[-1] / 1000 == pytest.approx(loss_rate, abs=0.05)
+
+
+def test_receiver_learns_only_from_messages_that_arrive():
+    outcomes = set()
+    for seed in range(20):
+        a, b = make_robots(0.5, 2.5)
+        comms = Comms(comm_range=3, loss_rate=0.5, seed=seed)
+        comms.deliver([a, b])
+        received = (len(a.mapped_cells) - 1) + (len(b.mapped_cells) - 1)
+        assert received == comms.messages_sent - comms.messages_lost
+        outcomes.add(received)
+    assert outcomes == {0, 1, 2}
+
+
+def test_robot_catches_up_with_the_next_message_that_arrives():
+    a, b = make_robots(0.5, 2.5)
+    comms = Comms(comm_range=3, loss_rate=0.9)
+    for _ in range(200):
+        comms.deliver([a, b])
+    assert a.mapped_cells == b.mapped_cells == {Cell(0, 0), Cell(0, 2)}
+
+
+def test_same_seed_loses_the_same_messages():
+    assert lost_after_each_delivery(0.5, seed=3) == lost_after_each_delivery(0.5, seed=3)
+    assert lost_after_each_delivery(0.5, seed=3) != lost_after_each_delivery(0.5, seed=4)
+
+
+def test_robots_out_of_range_lose_no_message():
+    a, b = make_robots(0.5, 9.5)
+    comms = Comms(comm_range=3, loss_rate=1)
+    comms.deliver([a, b])
+    assert comms.messages_sent == comms.messages_lost == 0
+
+
+@pytest.mark.parametrize("loss_rate", [-0.1, 1.5, True, False, float("nan")])
+def test_invalid_loss_rate_raises_value_error(loss_rate):
+    with pytest.raises(ValueError):
+        Comms(comm_range=3, loss_rate=loss_rate)

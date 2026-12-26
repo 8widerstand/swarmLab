@@ -137,3 +137,44 @@ def test_stopping_with_empty_batteries_does_not_change_the_knowledge(seed):
         simulation.step()
     assert trial["steps"] < 1000
     assert trial["knowledge"] == simulation.metrics.knowledge
+
+
+@pytest.mark.parametrize("seed", range(3))
+def test_empty_batteries_do_not_cut_a_trial_with_message_loss_short(seed):
+    big_world = World(width=20, height=20, cell_size=1)
+    trial = run_trial(10, True, seed, big_world, dt=0.1, max_steps=2000, target=1.0, battery=40, loss_rate=0.95)
+    robots = create_random_robots(10, big_world, speed=1.0, seed=seed, battery=40)
+    simulation = Simulation(big_world, robots, Comms(3.0, loss_rate=0.95, seed=seed), Metrics(), dt=0.1)
+    for _ in range(2000):
+        simulation.step()
+    assert trial["knowledge"] == simulation.metrics.knowledge
+
+
+def test_trial_without_loss_rate_loses_no_message(world):
+    result = trial(world)
+    assert result["messages_sent"] > 0
+    assert result["messages_lost"] == 0
+
+
+def test_trial_that_loses_every_message_is_like_a_trial_without_comms(world):
+    lossy = trial(world, loss_rate=1.0)
+    silent = trial(world, comms_enabled=False)
+    assert lossy["messages_lost"] == lossy["messages_sent"] > 0
+    assert lossy["knowledge_history"] == silent["knowledge_history"]
+
+
+def test_same_seed_gives_same_result_with_message_loss(world):
+    assert trial(world, loss_rate=0.5) == trial(world, loss_rate=0.5)
+
+
+def test_trial_seed_is_passed_to_the_message_loss(world, monkeypatch):
+    seeds = []
+
+    class RecordingComms(Comms):
+        def __init__(self, *args, **kwargs):
+            super().__init__(*args, **kwargs)
+            seeds.append(self.seed)
+
+    monkeypatch.setattr("swarmlab.experiment.Comms", RecordingComms)
+    trial(world, seed=7, loss_rate=0.5)
+    assert seeds == [7]

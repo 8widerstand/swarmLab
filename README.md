@@ -1,6 +1,6 @@
 # SwarmLab
 
-[![Tests](https://github.com/8widerstand/swarmLab/actions/workflows/tests.yml/badge.svg)](https://github.com/8widerstand/swarmLab/actions)
+[![Continuous integration tests](https://github.com/8widerstand/swarmLab/actions/workflows/tests.yml/badge.svg)](https://github.com/8widerstand/swarmLab/actions)
 
 A Python simulation framework for cooperative multi-robot mapping.
 
@@ -19,7 +19,7 @@ Testing this with real robots is expensive, slow and risky, especially with 100 
 2. **Time and world**: advance the simulation step by step and manage all robots in a shared area.
 3. **Communication**: let robots exchange information (mapped areas, positions).
 4. **Measurements**: measure mission time, coverage (%) and errors.
-5. **Visualisation**: show the simulation, first as a simple Matplotlib animation, then in an interactive graphical interface.
+5. **Visualisation**: show the simulation as a Matplotlib animation.
 
 ### Experiments built on the engine
 1. **Scalability**: how do coverage and communication behave with 10, 100 and 1000 robots?
@@ -28,31 +28,13 @@ Testing this with real robots is expensive, slow and risky, especially with 100 
 
 ## 3. Scope
 
-### In scope
 - Simulation of robots, world, communication and measurements in Python.
 - Algorithms that are **independent of the hardware**: they only use a `Robot` interface, never the simulation directly.
-- Visualisation and an interactive graphical interface.
+- Visualisation with Matplotlib.
 
-### Out of scope
-- Writing firmware for microcontrollers. Flight control stays in existing firmware (PX4, ArduPilot).
-- Running on real hardware in the first version.
+SwarmLab is a simulation only: it has not been tested on real robots or with PX4, ROS 2 or Gazebo.
 
-## 4. Requirements
-
-| ID | Requirement |
-|----|-------------|
-| R1 | As a user, I want to set the number of robots and the size of the area, so that I can run different scenarios. |
-| R2 | As a user, I want each robot to move in the area with a given velocity, so that it can explore the field. |
-| R3 | As a user, I want the simulation to advance in time steps, so that all robots are updated together. |
-| R4 | As a user, I want robots within communication range to share the cells they have mapped, so that they do not map the same cells twice. |
-| R5 | As a user, I want to see the coverage (%) and the mission time, so that I can evaluate a strategy. |
-| R6 | As a user, I want to compare coverage with and without communication, so that I can measure the benefit of communication. |
-| R7 | As a user, I want to run the simulation with 10, 100 and 1000 robots, so that I can study scalability. |
-| R8 | As a user, I want to watch the simulation in a graphical interface, so that I can understand the robots' behaviour. |
-| R9 | As a user, I want to see the estimated map of the area, so that I can judge the quality of the mapping. |
-| R10 | As a user, I want robots to choose where to go from what they know, so that communication changes the exploration. |
-
-## 5. Design
+## 4. Design
 
 The algorithms only depend on the abstract `Robot` interface. A simulated robot and a real drone are two implementations of the same interface, so moving to real hardware means adding one class without changing the rest of the code.
 
@@ -62,106 +44,93 @@ Two simulated behaviours exist: a `SimRobot` moves in a straight line and bounce
 
 The diagram shows the simulation engine only; experiments and tools (`experiment`, `performance`, `scenario`, `visualization`) build on it and are not drawn. Its source, [docs/class-diagram.mmd](docs/class-diagram.mmd), is kept up to date with the code; the image is regenerated at each milestone.
 
-## 6. Results
+## 5. Results
+
+*Knowledge* is the mean share of the map known by each robot. Unless stated otherwise, the world has 20 × 20 cells, robots move at 1 cell per time unit in straight lines and bounce off the edges, and times are the mean time to reach 80 % knowledge. Full setups, checks and limits are in [docs/experiments.md](docs/experiments.md).
 
 ### Communication spreads the map faster
 
-Setup: 20 × 20 cells, comm range 3 cells, speed 1 cell per time unit, dt 0.1, target 80 % knowledge, 5 seeds per configuration, at most 2000 steps (200 time units). *Knowledge* is the mean share of the map known by each robot.
+How much does sharing maps help?
 
 ![Mean share of the map known per robot over time, 50 robots, with vs without communication](docs/results/knowledge_over_time.png)
 
-| Robots | Mean time to reach 80 % knowledge, without comms | Mean time to reach 80 % knowledge, with comms |
+| Robots | Without communication | With communication (range 3) |
 |---|---|---|
-| 10 | not reached in 200 time units (0/5 seeds) | 71.4 time units (5/5 seeds) |
-| 50 | not reached in 200 time units (0/5 seeds) | 13.4 time units (5/5 seeds) |
-| 100 | not reached in 200 time units (0/5 seeds) | 5.0 time units (5/5 seeds) |
+| 10 | not reached in 200 time units | 71.4 time units |
+| 50 | not reached in 200 time units | 13.4 time units |
+| 100 | not reached in 200 time units | 5.0 time units |
 
-Without communication, each robot knows on average about 47 % of the map after 200 time units (at most 50 % in one run), although together the robots have visited almost every cell. With communication, every run reaches 80 %, and faster as the swarm grows.
+Without communication, a robot knows only about 47 % of the map after 200 time units. With communication, every run reaches 80 %, and faster as the swarm grows ([details](docs/experiments.md#communication-spreads-the-map-faster)).
 
-Reproduce: `.venv\Scripts\python examples/run_experiment.py` (raw data: [docs/results/experiment.csv](docs/results/experiment.csv)).
+### Losing messages
+
+What happens when the radio link is bad?
+
+![Mean time to reach 80 % knowledge versus share of messages lost, for 10 and 50 robots](docs/results/message_loss.png)
+
+| Messages lost | 10 robots | 50 robots |
+|---|---|---|
+| 0 % | 72.7 time units | 13.7 time units |
+| 90 % | 75.6 time units (+4 %) | 19.8 time units (+44 %) |
+| 99 % | 116.4 time units (+60 %) | 34.2 time units (+149 %) |
+
+The swarm still reaches 80 % in every run, because each message contains the whole map and robots send 10 messages per time unit: the next one that arrives makes up for the lost ones. The larger swarm is more sensitive in proportion, but always faster ([details](docs/experiments.md#losing-messages)).
 
 ### Steering towards unknown cells
 
-In the experiment above, robots move in straight lines and bounce off the edges, whatever they know: communication changes what robots know, but not where they go. A `FrontierRobot` instead heads to the centre of the nearest cell it does not know yet. When a neighbour sends a map that contains this cell, it picks a new target, so communication now changes the robots' paths.
-
-Setup: 20 × 20 cells, 10 robots, speed 1 cell per time unit, dt 0.1, target 80 % knowledge, 5 seeds per configuration, at most 2000 steps (200 time units). Both strategies start from the same positions for a given seed.
+Is it better to move at random or to head for the nearest unknown cell (`FrontierRobot`)?
 
 ![Mean time to reach 80 % knowledge for random and frontier robots, without comms and with comm range 2, 5 and unlimited](docs/results/frontier.png)
 
-| Comms | Mean time to reach 80 % knowledge, random robots | Mean time to reach 80 % knowledge, frontier robots | Time change, frontier vs random |
+| Comm range, 10 robots | Random robots | Frontier robots | Time change |
 |---|---|---|---|
-| none | not reached in 200 time units (0/5 seeds; final knowledge 0.47) | not reached in 200 time units (0/5 seeds; final knowledge 0.77) | — |
-| range 2 | 81.7 time units (5/5 seeds) | 63.1 time units (5/5 seeds) | −23 % |
-| range 5 | 60.6 time units (5/5 seeds) | 30.2 time units (5/5 seeds) | −50 % |
-| unlimited | 54.5 time units (5/5 seeds) | 24.0 time units (5/5 seeds) | −56 % |
+| 2 cells | 81.7 time units | 63.1 time units | −23 % |
+| 5 cells | 60.6 time units | 30.2 time units | −50 % |
+| unlimited | 54.5 time units | 24.0 time units | −56 % |
 
-Without communication, neither strategy can reach 80 %: 80 % of the map is 320 cells, but a robot alone travels only 200 cell lengths in 200 time units, so it visits at most about 280 cells (200 × √2 on a diagonal path), less than the 320 needed. Frontier robots still end with a larger share of the map known (0.77 against 0.47), because they head for unknown cells instead of crossing known ones by chance. With communication, frontier robots are faster for every range, and the gain grows with the range, which suggests that the more of the map a robot receives, the better its choice of where to go.
-
-The time step matters: with dt 0.5, robots map a cell and exchange maps only twice per time unit, and frontier robots with comm range 2 took 87.1 time units instead of 63.1 (set `DT = 0.5` and `MAX_STEPS = 400` in `examples/run_frontier.py`). In a separate check (not part of the script, comm range 2 and 5), lowering dt from 0.1 to 0.05 or 0.025 changed the mean times by at most 2.3 time units, so dt 0.1 is used here and in the communication, soil mapping and co-design experiments.
-
-Reproduce: `.venv\Scripts\python examples/run_frontier.py` (raw data: [docs/results/frontier.csv](docs/results/frontier.csv)).
+Frontier robots are faster for every range, and the gain grows with the range. Without communication, neither strategy can reach 80 %: a robot alone cannot travel far enough in 200 time units ([details](docs/experiments.md#steering-towards-unknown-cells)).
 
 ### Scalability
 
-Setup: 50 × 50 cells, comm range 3 cells, speed 1 cell per time unit, dt 1 time unit, 20 steps per run, one seed. Times measured on a laptop, Windows 11, Python 3.14; they depend on the machine.
+How does the simulator behave with up to 1000 robots (50 × 50 cells, dt 1)?
 
 ![Mean time per step and messages delivered per step versus number of robots, log-log scale](docs/results/scalability.png)
 
-| Robots | Mean wall-clock time per step | Real-time factor (simulated time / wall-clock time) | Messages delivered per step |
+| Robots | Wall-clock time per step | Real-time factor | Messages per step |
 |---|---|---|---|
 | 10 | 0.05 ms | 20 507 | 0.9 |
 | 100 | 1.74 ms | 574 | 99 |
 | 1000 | 386 ms | 2.6 | 10 724 |
 
-On the log-log plot, messages per step follow a line of slope 2: with 10 times more robots there are 100 times more messages, so the number of messages grows quadratically. Time per step grows even faster from 100 to 1000 robots (×222). The world size is fixed, so density grows with the number of robots. At 1000 robots the simulation is only 2.6 times faster than real time, and the all-pairs communication check is the likely bottleneck.
-
-Reproduce: `.venv\Scripts\python examples/run_scalability.py` (raw data: [docs/results/scalability.csv](docs/results/scalability.csv)).
+With 10 times more robots in the same area, there are about 100 times more messages. With 1000 robots, the simulation still runs 2.6 times faster than real time on a laptop; the all-pairs communication check is the likely bottleneck ([details](docs/experiments.md#scalability)).
 
 ### Soil mapping with a Gaussian process
 
-Every cell a robot maps becomes a soil sample. Gaussian process regression (scikit-learn, RBF + WhiteKernel kernel) then estimates the soil organic carbon of every cell, in g/kg, with an uncertainty (standard deviation). The map is estimated from the cells known by robot 0.
-
-Setup: 20 × 20 cells, 10 robots, comm range 3 cells, speed 1 cell per time unit, dt 0.1, 20 time units (200 steps), 5 seeds per configuration. Baseline: the error made by guessing the mean of the true map everywhere, without any sample. It is an oracle: a robot cannot know this mean in advance, so it is a strong reference, not "doing nothing".
-
-**Real data: iSDAsoil, Ethiopia.** Soil organic carbon at 0–20 cm depth from [iSDAsoil](https://registry.opendata.aws/isdasoil/) (30 m pixels, CC-BY-4.0, © iSDA), extracted on 14 December 2026 around Holeta (9.06° N, 38.50° E). A window of 60 × 60 pixels (1.8 km × 1.8 km) is averaged into 20 × 20 cells of 90 m. The window contains no missing pixels; cell values range from 13.9 to 21.2 g/kg. The source map is stored as whole numbers on a log scale, so the pixels in this window take only 7 distinct values (12.5 to 23.5 g/kg), which makes the real map step-like.
+Can a robot estimate a soil map from the cells it knows? Each known cell is a soil sample, and a Gaussian process estimates the soil organic carbon of the whole area, with its uncertainty. The data come from [iSDAsoil](https://registry.opendata.aws/isdasoil/) (CC-BY-4.0, © iSDA), near Holeta, Ethiopia.
 
 ![True iSDAsoil map near Holeta, map estimated by a Gaussian process from the cells known by robot 0 with communication, and its uncertainty](docs/results/soil_map_isdasoil.png)
 
-| Comms | Mean number of cells known by robot 0 | Mean RMSE of the estimated map | Baseline RMSE |
-|---|---|---|---|
-| without | 24.4 of 400 | 1.43 g/kg | 1.34 g/kg |
-| with | 73.8 of 400 | 1.19 g/kg | 1.34 g/kg |
+| 10 robots, 20 time units | Cells known by robot 0 | Mean error (RMSE) |
+|---|---|---|
+| without communication | 24.4 of 400 | 1.43 g/kg |
+| with communication | 73.8 of 400 | 1.19 g/kg |
 
-With communication, the error is 17 % lower, and lower for each of the 5 seeds. Without communication, the estimate is on average slightly worse than the baseline: the few samples come only from robot 0's own path and cover a small part of the area. The real map is much less smooth than the synthetic one, so the estimate only improves where robots have been, as the uncertainty map shows. In an earlier run with cells of 300 m (200 × 200 pixels, not kept in the repository), the field looked almost random from cell to cell and the estimate was barely better than the baseline.
-
-**Synthetic field.** The same pipeline on a smooth synthetic field (three Gaussian bumps, 10 to 38 g/kg) gives a mean RMSE of 3.19 g/kg without and 1.92 g/kg with communication, against a baseline of 4.69 g/kg ([figure](docs/results/soil_map.png)).
-
-Reproduce: `.venv\Scripts\python examples/run_soil_mapping.py` (raw data: [docs/results/soil_mapping_isdasoil.csv](docs/results/soil_mapping_isdasoil.csv), [docs/results/soil_mapping.csv](docs/results/soil_mapping.csv)). The iSDAsoil window is stored in `data/isdasoil_ethiopia_raw.npy`; to extract it again, install `rasterio` and run `.venv\Scripts\python examples/fetch_isdasoil.py`.
+Communication makes the error 17 % lower. Guessing the true mean everywhere gives 1.34 g/kg, so without communication the estimate is no better than that simple guess ([details](docs/experiments.md#soil-mapping-with-a-gaussian-process)).
 
 ### Co-design with a genetic algorithm
 
-With a fixed budget, is it better to buy many robots, longer-range radios, faster robots or bigger batteries? A design has four parameters: a number of robots (2 to 20), a communication range (0 to 8 cells), a speed (1, 2 or 3 cells per time unit) and a battery level (1, 2 or 3). A battery level gives 40 cells of travel; a robot with an empty battery stops, but still exchanges maps. Each robot costs `1 + 0.2 × comm range + 0.5 × (speed² − 1) + 0.3 × (battery − 1)`. The budget is 20, and the goal is to reach 80 % knowledge as fast as possible. A hand-written genetic algorithm (tournament selection, crossover, ±1 mutation, elitism) searches for the best design; an exhaustive search over all 408 designs within the budget checks its answer.
-
-Setup: 20 × 20 cells, dt 0.1. The fitness of a design is its mean time to reach 80 % knowledge over 20 seeds (a seed that does not reach it counts as 200 time units). GA: 12 designs per generation, 30 generations, mutation rate 0.6, 10 runs with different seeds.
+With a fixed budget, is it better to buy more robots, longer-range radios, faster robots or bigger batteries? A hand-written genetic algorithm searches for the best design, and an exhaustive search over all 408 affordable designs checks its answer.
 
 ![Mean time to reach 80 % knowledge for the best design at each battery level: no design with battery 1 reaches it, 11 robots with battery 2 take 86.0 time units and reach it for 18 of 20 seeds, 9 robots with battery 3 take 78.7 and reach it for all 20 seeds](docs/results/codesign.png)
 
-| Method | Best design found | Mean time to reach 80 % knowledge (mean over 20 seeds) | Designs evaluated per run |
+| Method | Best design | Time | Designs evaluated |
 |---|---|---|---|
-| Exhaustive search | 9 robots, comm range 3, speed 1, battery 3 (cost 19.8) | 78.7 time units | 408 |
-| Genetic algorithm, 10 runs | the same design in all 10 runs | 78.7 time units | 94.8 on average |
+| Exhaustive search | 9 robots, comm range 3, speed 1, battery 3 | 78.7 time units | 408 |
+| Genetic algorithm | the same design in 10 of 10 runs | 78.7 time units | 94.8 per run on average |
 
-**The battery decides which designs work.** None of the 160 designs with battery 1 reaches 80 % for any seed. With battery 2, a robot with speed 1 stops after about 80 time units, close to the time the swarm needs, so even the best design (11 robots, comm range 2) fails for 2 of 20 seeds. Only 10 designs reach 80 % for all 20 seeds, and all of them have battery 3 and speed 1.
+The battery decides which designs work: with the smallest one, no design reaches 80 %. Faster robots do not pay off with these prices, because they cost more but do not travel further on the same battery ([details](docs/experiments.md#co-design-with-a-genetic-algorithm)).
 
-**Speed does not pay off here.** A faster robot does not travel further on the same battery, but it costs more, so fewer robots are affordable: the best design with speed 2 reaches 80 % for only 7 of 20 seeds, and no design with speed 3 ever does. This depends on the chosen prices and battery sizes.
-
-![Share of the map known per robot over 120 time units, mean over 20 seeds, for the best design at each battery level, with the 80 % target; the curves of batteries 1 and 2 become flat when the batteries are empty, after about 40 and 80 time units](docs/results/codesign_swarms.png)
-
-Several designs are about equally good: 8 robots with comm range 4 (80.1 time units) and 10 robots with comm range 2 (80.4), both with speed 1 and battery 3, are less than 2 time units slower than the best one, which is less than two standard errors of the difference. The number of seeds matters: over 3 seeds, the best design was 10 robots with comm range 3 and battery 2 (72.4 time units), but over 20 seeds it fails 3 times (90.0).
-
-Reproduce: `.venv\Scripts\python examples/run_codesign.py` (every design within the budget: [docs/results/codesign.csv](docs/results/codesign.csv)).
-
-## 7. Workflow
+## 6. Workflow
 
 Setup (once):
 
@@ -177,13 +146,14 @@ Run the tests, the demo and the experiments:
 .venv\Scripts\python -m pytest
 .venv\Scripts\python examples/demo_animation.py
 .venv\Scripts\python examples/run_experiment.py
+.venv\Scripts\python examples/run_message_loss.py
 .venv\Scripts\python examples/run_frontier.py
 .venv\Scripts\python examples/run_scalability.py
 .venv\Scripts\python examples/run_soil_mapping.py
 .venv\Scripts\python examples/run_codesign.py
 ```
 
-The experiment scripts write to `results/` (ignored by git); copy the figures and CSVs to `docs/results/` to update this README.
+The experiment scripts write to `results/` (ignored by git); copy the figures and CSVs to `docs/results/`, and update the numbers in this README and in [docs/experiments.md](docs/experiments.md).
 
 ## License
 
