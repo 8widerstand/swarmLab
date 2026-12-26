@@ -32,8 +32,6 @@ Testing this with real robots is expensive, slow and risky, especially with 100 
 - Algorithms that are **independent of the hardware**: they only use a `Robot` interface, never the simulation directly.
 - Visualisation with Matplotlib.
 
-SwarmLab is a simulation only: it has not been tested on real robots or with PX4, ROS 2 or Gazebo.
-
 ## 4. Design
 
 The algorithms only depend on the abstract `Robot` interface. A simulated robot and a real drone are two implementations of the same interface, so moving to real hardware means adding one class without changing the rest of the code.
