@@ -67,8 +67,12 @@ classDiagram
     class Comms {
         +comm_range: float
         +enabled: bool
+        +loss_rate: float
+        +seed: int
         +messages_sent: int
+        +messages_lost: int
         +deliver(robots: list~Robot~)
+        +is_message_lost() bool
     }
     class Metrics {
         +target_coverage: float

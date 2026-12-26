@@ -15,7 +15,7 @@ CSV_FIELDS = ["num_robots", "comms", "seed", "coverage", "knowledge",
 def run_trial(num_robots: int, comms_enabled: bool, seed: int, world: World,
               speed: float = 1.0, comm_range: float = 3.0, dt: float = 1.0,
               max_steps: int = 200, target: float = 0.8, strategy: str = "random",
-              battery: float | None = None) -> dict:
+              battery: float | None = None, loss_rate: float = 0.0) -> dict:
     if not isinstance(max_steps, int) or isinstance(max_steps, bool) or max_steps < 0:
         raise ValueError("max_steps must be a non-negative integer")
 
@@ -27,8 +27,9 @@ def run_trial(num_robots: int, comms_enabled: bool, seed: int, world: World,
         robots = create_frontier_robots(num_robots, world, speed, seed)
     else:
         raise ValueError(f"strategy must be 'random' or 'frontier', got {strategy!r}")
-    simulation = Simulation(world, robots, Comms(comm_range, enabled=comms_enabled),
-                            Metrics(target_coverage=target), dt=dt)
+
+    comms = Comms(comm_range, enabled=comms_enabled, loss_rate=loss_rate, seed=seed)
+    simulation = Simulation(world, robots, comms, Metrics(target_coverage=target), dt=dt)
 
     knowledge_history = [simulation.metrics.knowledge]
     steps = 0
@@ -52,6 +53,8 @@ def run_trial(num_robots: int, comms_enabled: bool, seed: int, world: World,
         "knowledge_time": metrics.knowledge_time,
         "steps": steps,
         "knowledge_history": knowledge_history,
+        "messages_sent": comms.messages_sent,
+        "messages_lost": comms.messages_lost,
     }
 
 
