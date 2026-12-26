@@ -35,7 +35,7 @@ def run_trial(num_robots: int, comms_enabled: bool, seed: int, world: World,
     steps = 0
     steps_since_empty = 0
     while steps < max_steps and simulation.metrics.knowledge_time is None and steps_since_empty <= num_robots:
-        if all(battery_is_empty(robot) for robot in robots):
+        if loss_rate == 0 and all(battery_is_empty(robot) for robot in robots):
             steps_since_empty += 1
         simulation.step()
         knowledge_history.append(simulation.metrics.knowledge)
