@@ -60,3 +60,26 @@ def measure_performance(num_robots: int, world: World, seed: int, steps: int, sp
         "memory_delta_mb": memory_mb - memory_before_mb,
         "messages_per_step": messages_per_step,
     }
+
+
+def measure_long_run(num_robots: int, world: World, seed: int, steps: int, block: int, speed: float = 1.0,
+                     comm_range: float = 3.0, dt: float = 1.0) -> list[dict]:
+    for value in (steps, block):
+        if not isinstance(value, int) or isinstance(value, bool) or value < 1:
+            raise ValueError("steps and block must be integers of at least 1")
+    if steps % block != 0:
+        raise ValueError("steps must be a multiple of block")
+    robots = create_random_robots(num_robots, world, speed, seed)
+    simulation = Simulation(world, robots, Comms(comm_range), Metrics(), dt)
+    results = []
+    for first_step in range(1, steps + 1, block):
+        start = time.perf_counter()
+        for _ in range(block):
+            simulation.step()
+        results.append({
+            "first_step": first_step,
+            "last_step": first_step + block - 1,
+            "mean_step_ms": (time.perf_counter() - start) / block * 1000,
+            "mean_cells_known": sum(len(robot.mapped_cells) for robot in robots) / num_robots,
+        })
+    return results

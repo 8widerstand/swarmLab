@@ -1,7 +1,11 @@
 import pytest
 
 from swarmlab import performance
-from swarmlab.performance import measure_performance, world_for_density
+from swarmlab.comms import Comms
+from swarmlab.metrics import Metrics
+from swarmlab.performance import measure_long_run, measure_performance, world_for_density
+from swarmlab.scenario import create_random_robots
+from swarmlab.simulation import Simulation
 from swarmlab.world import World
 
 KEYS = {"num_robots", "steps", "mean_step_ms", "real_time_factor",
@@ -99,3 +103,24 @@ def test_world_for_density_rejects_an_invalid_density(cells_per_robot):
 
 def test_world_for_density_is_never_empty():
     assert world_for_density(1, cells_per_robot=0.1).total_cells() == 1
+
+
+def test_long_run_is_split_into_blocks_of_steps(world):
+    blocks = measure_long_run(3, world, seed=1, steps=6, block=2)
+    assert [(b["first_step"], b["last_step"]) for b in blocks] == [(1, 2), (3, 4), (5, 6)]
+    assert all(b["mean_step_ms"] > 0 for b in blocks)
+
+
+def test_long_run_reports_the_cells_known_at_the_end_of_each_block(world):
+    blocks = measure_long_run(5, world, seed=1, steps=20, block=10)
+    simulation = Simulation(world, create_random_robots(5, world, 1.0, 1), Comms(3.0), Metrics(), dt=1.0)
+    for block in blocks:
+        for _ in range(10):
+            simulation.step()
+        assert block["mean_cells_known"] == sum(len(r.mapped_cells) for r in simulation.robots) / 5
+
+
+@pytest.mark.parametrize("steps, block", [(0, 1), (10, 0), (10, 3), (10, -5), (2.0, 1), (10, True), (True, 1)])
+def test_long_run_rejects_steps_that_do_not_fill_the_blocks(world, steps, block):
+    with pytest.raises(ValueError):
+        measure_long_run(3, world, seed=1, steps=steps, block=block)

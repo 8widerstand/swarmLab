@@ -5,7 +5,7 @@ from statistics import median
 import matplotlib.pyplot as plt
 
 from swarmlab.experiment import save_csv
-from swarmlab.performance import measure_performance, world_for_density
+from swarmlab.performance import measure_long_run, measure_performance, world_for_density
 from swarmlab.progress import progress
 from swarmlab.world import World
 
@@ -17,13 +17,22 @@ CELLS_PER_ROBOT = 25
 SEEDS = range(5)
 STEPS = 20
 REAL_TIME_MS = 1000
+LONG_RUN_ROBOTS = 1000
+LONG_RUN_SEEDS = range(3)
+LONG_RUN_STEPS = 100
 CSV_FIELDS = ["scenario", "num_robots", "world_side", "seed", "steps", "mean_step_ms", "real_time_factor",
               "cpu_percent", "memory_mb", "memory_delta_mb", "messages_per_step", "messages_per_robot"]
+LONG_RUN_FIELDS = ["scenario", "num_robots", "world_side", "seed", "first_step", "last_step", "mean_step_ms",
+                   "mean_cells_known"]
+
+
+def create_world(scenario: str, num_robots: int) -> World:
+    return FIXED_WORLD if scenario == "fixed world" else world_for_density(num_robots, CELLS_PER_ROBOT)
 
 
 def run_one(trial: tuple[int, str, int]) -> dict:
     seed, scenario, num_robots = trial
-    world = FIXED_WORLD if scenario == "fixed world" else world_for_density(num_robots, CELLS_PER_ROBOT)
+    world = create_world(scenario, num_robots)
     measure_performance(10, FIXED_WORLD, seed=0, steps=STEPS)
     result = measure_performance(num_robots, world, seed=seed, steps=STEPS)
     result["scenario"] = scenario
@@ -37,6 +46,21 @@ def run_all() -> list[dict]:
     trials = [(seed, scenario, n) for seed in SEEDS for scenario in SCENARIOS for n in ROBOT_COUNTS]
     with ProcessPoolExecutor(max_workers=1, max_tasks_per_child=1) as executor:
         return list(progress(executor.map(run_one, trials), len(trials), "Measuring swarm sizes"))
+
+
+def run_long(trial: tuple[int, str]) -> list[dict]:
+    seed, scenario = trial
+    world = create_world(scenario, LONG_RUN_ROBOTS)
+    blocks = measure_long_run(LONG_RUN_ROBOTS, world, seed, LONG_RUN_STEPS, block=STEPS)
+    run = {"scenario": scenario, "num_robots": LONG_RUN_ROBOTS, "world_side": world.width, "seed": seed}
+    return [run | block for block in blocks]
+
+
+def run_all_long() -> list[dict]:
+    trials = [(seed, scenario) for seed in LONG_RUN_SEEDS for scenario in SCENARIOS]
+    with ProcessPoolExecutor(max_workers=1, max_tasks_per_child=1) as executor:
+        runs = progress(executor.map(run_long, trials), len(trials), "Measuring long runs")
+        return [block for run in runs for block in run]
 
 
 def values(results: list[dict], scenario: str, num_robots: int, field: str) -> list[float]:
@@ -66,7 +90,7 @@ def plot_scalability(results: list[dict], path: Path):
     ax.set_ylim(0.03, 3000)
     ax.set_xlabel("number of robots", color="#666666")
     ax.set_ylabel("computing time per step (ms, log scale)", color="#666666")
-    ax.set_title(f"Computing time of one simulation step, median of {len(SEEDS)} runs", fontsize=11)
+    ax.set_title(f"Computing time of one step, first {STEPS} steps, median of {len(SEEDS)} runs", fontsize=11)
     for border in ("top", "right"):
         ax.spines[border].set_visible(False)
     ax.tick_params(colors="#666666")
@@ -91,11 +115,26 @@ def print_summary(results: list[dict]):
                   f"{rest[1]:>8.1f} {rest[2]:>9.1f} {rest[3]:>9.2f}")
 
 
+def print_long_summary(results: list[dict]):
+    print(f"\nLong runs, {LONG_RUN_ROBOTS} robots, median of {len(LONG_RUN_SEEDS)} runs")
+    print(f"{'scenario':<17} {'steps':>8} {'ms/step median (min-max)':>27} {'cells known':>12}")
+    for scenario in SCENARIOS:
+        for last_step in range(STEPS, LONG_RUN_STEPS + 1, STEPS):
+            blocks = [r for r in results if r["scenario"] == scenario and r["last_step"] == last_step]
+            times = [r["mean_step_ms"] for r in blocks]
+            spread = f"{median(times):.0f} ({min(times):.0f}-{max(times):.0f})"
+            steps = f"{last_step - STEPS + 1}-{last_step}"
+            print(f"{scenario:<17} {steps:>8} {spread:>27} {median(r['mean_cells_known'] for r in blocks):>12.0f}")
+
+
 def main():
     results = run_all()
     save_csv(results, RESULTS_DIR / "scalability.csv", fields=CSV_FIELDS)
     plot_scalability(results, RESULTS_DIR / "scalability.png")
     print_summary(results)
+    long_results = run_all_long()
+    save_csv(long_results, RESULTS_DIR / "scalability_long.csv", fields=LONG_RUN_FIELDS)
+    print_long_summary(long_results)
     print(f"Results written to {RESULTS_DIR}")
 
 

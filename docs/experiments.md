@@ -69,9 +69,11 @@ With more robots in the same world, two things change at once: the number of rob
 - **same world**: 50 × 50 cells for every swarm;
 - **constant density**: 25 cells per robot, so the world grows with the swarm (16 × 16, 50 × 50 and 158 × 158 cells).
 
-Setup: comm range 3 cells, speed 1 cell per time unit, dt 1 time unit, 20 steps per run, 5 seeds per configuration. The runs are done one after the other, each in its own process. Times measured on a laptop, Windows 11, Python 3.14; they depend on the machine.
+Setup: comm range 3 cells, speed 1 cell per time unit, dt 1 time unit, 20 steps per run, 5 seeds per configuration, and a longer run of 100 steps with 1000 robots and 3 seeds. The runs are done one after the other, each in its own process. Times measured on a laptop, Windows 11, Python 3.14; they depend on the machine.
 
-![Computing time of one simulation step versus number of robots, log scale: with 1000 robots, 423 ms in the same 50 × 50 world and 100 ms when the world grows with the swarm, both below the real-time limit of 1000 ms](results/scalability.png)
+![Computing time of one simulation step, over the first 20 steps, versus number of robots, log scale: with 1000 robots, 423 ms in the same 50 × 50 world and 100 ms when the world grows with the swarm, both below the real-time limit of 1000 ms](results/scalability.png)
+
+Over the first 20 steps:
 
 | Case | Robots | World | Time per step, median (min to max) | Real-time factor (simulated time / wall-clock time), median | Messages per robot per step | Memory added by the run, median |
 |---|---|---|---|---|---|---|
@@ -84,13 +86,25 @@ Setup: comm range 3 cells, speed 1 cell per time unit, dt 1 time unit, 20 steps 
 
 The real-time factor counts one time unit as one second.
 
-**Constant density.** From 100 to 1000 robots, the time per step grows 54 times, although each robot keeps about one neighbour in range. The number of pairs of robots grows 100 times, and every pair is checked for communication at every step. In a separate timing of each part of a step (not part of the script), this check took more than 80 % of the time with 1000 robots.
+**Constant density, first 20 steps.** From 100 to 1000 robots, the time per step grows 54 times, although each robot keeps about one neighbour in range. The number of pairs of robots grows 100 times, and every pair is checked for communication at every step. In a separate timing of each part of a step (not part of the script), this check took more than 80 % of the time with 1000 robots.
 
-**Same world.** From 100 to 1000 robots, the number of messages per step grows about 100 times, and the time per step 234 times. The number of pairs to check is the same as at constant density, so this check explains at most about 100 of the 423 ms. In the same separate timing, most of the time went into creating and merging the maps and into the metrics: a message held 981 cells on average, against 85 at constant density.
+**Same world, first 20 steps.** From 100 to 1000 robots, the number of messages per step grows about 100 times, and the time per step 234 times. The number of pairs to check is the same as at constant density, so this check explains at most about 100 of the 423 ms. In the same separate timing, most of the time went into creating and merging the maps and into the metrics: a message held 981 cells on average, against 85 at constant density.
 
-**Limits.** With 10 robots, the small world has a larger share of robots near an edge, so they have fewer neighbours: the density is constant, but the number of messages per robot is not exactly. The time for 1000 robots in the same world depends strongly on the state of the laptop: in three earlier series of 5 runs, the median was between 456 and 722 ms, against 102 to 104 ms at constant density.
+**Longer runs.** Each message holds the whole map of the sender, so the time per step grows with the maps. With 1000 robots, median (min to max) over 3 seeds:
 
-Reproduce: `.venv\Scripts\python examples/run_scalability.py` (raw data: [results/scalability.csv](results/scalability.csv)).
+| Steps | Same world, time per step | Same world, cells known per robot at the end | Constant density, time per step | Constant density, cells known per robot at the end |
+|---|---|---|---|---|
+| 1 to 20 | 650 ms (434 to 766) | 2334 of 2500 | 102 ms (101 to 115) | 213 of 24 964 |
+| 21 to 40 | 1384 ms (925 to 1495) | 2500 of 2500 | 323 ms (266 to 362) | 1117 of 24 964 |
+| 41 to 60 | 1583 ms (929 to 1662) | 2500 of 2500 | 757 ms (463 to 936) | 3146 of 24 964 |
+| 61 to 80 | 1622 ms (968 to 1722) | 2500 of 2500 | 1684 ms (1011 to 2171) | 6178 of 24 964 |
+| 81 to 100 | 1387 ms (1259 to 1612) | 2500 of 2500 | 3037 ms (2668 to 3527) | 9760 of 24 964 |
+
+In the same world, every robot soon knows the whole map, so the time stops growing. At constant density the world is 10 times larger and the maps are still growing after 100 steps: for all 3 seeds, steps 81 to 100 are 1.9 to 2.4 times slower than in the same world, and slower than real time. The advantage of constant density over the first 20 steps therefore does not last. Checking only nearby robots would mostly speed up the beginning of a run; for longer runs, sending only the new cells should help more (not tested yet).
+
+**Limits.** With 10 robots, the small world has a larger share of robots near an edge, so they have fewer neighbours: the density is constant, but the number of messages per robot is not exactly. The time for 1000 robots in the same world depends strongly on the state of the laptop: in three earlier series of 5 runs, the median was between 456 and 722 ms, against 102 to 104 ms at constant density. This is also why the first 20 steps take 423 ms in the first table and 650 ms in the second.
+
+Reproduce: `.venv\Scripts\python examples/run_scalability.py`, about 10 to 15 minutes (raw data: [results/scalability.csv](results/scalability.csv), [results/scalability_long.csv](results/scalability_long.csv)).
 
 ## Soil mapping with a Gaussian process
 
