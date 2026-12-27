@@ -64,17 +64,31 @@ Reproduce: `.venv\Scripts\python examples/run_frontier.py` (raw data: [results/f
 
 ## Scalability
 
-Setup: 50 × 50 cells, comm range 3 cells, speed 1 cell per time unit, dt 1 time unit, 20 steps per run, one seed. Times measured on a laptop, Windows 11, Python 3.14; they depend on the machine.
+With more robots in the same world, two things change at once: the number of robots and the number of neighbours of each robot. To separate them, two cases are measured:
 
-![Mean time per step and messages delivered per step versus number of robots, log-log scale](results/scalability.png)
+- **same world**: 50 × 50 cells for every swarm;
+- **constant density**: 25 cells per robot, so the world grows with the swarm (16 × 16, 50 × 50 and 158 × 158 cells).
 
-| Robots | Mean wall-clock time per step | Real-time factor (simulated time / wall-clock time) | Messages delivered per step |
-|---|---|---|---|
-| 10 | 0.05 ms | 20 507 | 0.9 |
-| 100 | 1.74 ms | 574 | 99 |
-| 1000 | 386 ms | 2.6 | 10 724 |
+Setup: comm range 3 cells, speed 1 cell per time unit, dt 1 time unit, 20 steps per run, 5 seeds per configuration. The runs are done one after the other, each in its own process. Times measured on a laptop, Windows 11, Python 3.14; they depend on the machine.
 
-On the log-log plot, messages per step follow a line of slope 2: with 10 times more robots there are 100 times more messages, so the number of messages grows quadratically. Time per step grows even faster from 100 to 1000 robots (×222). The world size is fixed, so density grows with the number of robots. At 1000 robots the simulation is only 2.6 times faster than real time, and the all-pairs communication check is the likely bottleneck.
+![Computing time of one simulation step versus number of robots, log scale: with 1000 robots, 423 ms in the same 50 × 50 world and 100 ms when the world grows with the swarm, both below the real-time limit of 1000 ms](results/scalability.png)
+
+| Case | Robots | World | Time per step, median (min to max) | Real-time factor (simulated time / wall-clock time), median | Messages per robot per step | Memory added by the run, median |
+|---|---|---|---|---|---|---|
+| same world | 10 | 50 × 50 | 0.05 ms (0.04 to 0.06) | 21 259 | 0.1 | less than 0.1 MB |
+| same world | 100 | 50 × 50 | 1.80 ms (1.79 to 1.86) | 554 | 1.0 | 2.2 MB |
+| same world | 1000 | 50 × 50 | 423 ms (408 to 598) | 2.4 | 10.7 | 130 MB |
+| constant density | 10 | 16 × 16 | 0.07 ms (0.06 to 0.07) | 15 240 | 0.8 | less than 0.1 MB |
+| constant density | 100 | 50 × 50 | 1.84 ms (1.80 to 2.03) | 543 | 1.0 | 2.1 MB |
+| constant density | 1000 | 158 × 158 | 100 ms (97 to 102) | 10.0 | 1.1 | 30 MB |
+
+The real-time factor counts one time unit as one second.
+
+**Constant density.** From 100 to 1000 robots, the time per step grows 54 times, although each robot keeps about one neighbour in range. The number of pairs of robots grows 100 times, and every pair is checked for communication at every step. In a separate timing of each part of a step (not part of the script), this check took more than 80 % of the time with 1000 robots.
+
+**Same world.** From 100 to 1000 robots, the number of messages per step grows about 100 times, and the time per step 234 times. The number of pairs to check is the same as at constant density, so this check explains at most about 100 of the 423 ms. In the same separate timing, most of the time went into creating and merging the maps and into the metrics: a message held 981 cells on average, against 85 at constant density.
+
+**Limits.** With 10 robots, the small world has a larger share of robots near an edge, so they have fewer neighbours: the density is constant, but the number of messages per robot is not exactly. The time for 1000 robots in the same world depends strongly on the state of the laptop: in three earlier series of 5 runs, the median was between 456 and 722 ms, against 102 to 104 ms at constant density.
 
 Reproduce: `.venv\Scripts\python examples/run_scalability.py` (raw data: [results/scalability.csv](results/scalability.csv)).
 

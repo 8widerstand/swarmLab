@@ -1,4 +1,7 @@
+import math
 import time
+from numbers import Real
+
 import psutil
 
 from swarmlab.world import World
@@ -9,6 +12,16 @@ from swarmlab.metrics import Metrics
 
 # process_time() ticks every ~15 ms on Windows: below this wall time the CPU ratio is meaningless.
 MIN_CPU_WALL_TIME_S = 0.5
+
+
+def world_for_density(num_robots: int, cells_per_robot: float) -> World:
+    if not isinstance(num_robots, int) or isinstance(num_robots, bool) or num_robots < 1:
+        raise ValueError("num_robots must be an integer of at least 1")
+    if (not isinstance(cells_per_robot, Real) or isinstance(cells_per_robot, bool)
+            or not 0 < cells_per_robot < math.inf):
+        raise ValueError("cells_per_robot must be a positive number")
+    side = max(1, round(math.sqrt(num_robots * cells_per_robot)))
+    return World(width=side, height=side, cell_size=1)
 
 
 def measure_performance(num_robots: int, world: World, seed: int, steps: int, speed: float = 1.0,

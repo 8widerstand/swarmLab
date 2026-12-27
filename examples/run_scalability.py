@@ -1,61 +1,99 @@
-import csv
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
+from statistics import median
 
 import matplotlib.pyplot as plt
 
-from swarmlab.performance import measure_performance
+from swarmlab.experiment import save_csv
+from swarmlab.performance import measure_performance, world_for_density
 from swarmlab.progress import progress
 from swarmlab.world import World
 
 RESULTS_DIR = Path(__file__).resolve().parent.parent / "results"
 ROBOT_COUNTS = [10, 100, 1000]
+SCENARIOS = ["fixed world", "constant density"]
+FIXED_WORLD = World(width=50, height=50, cell_size=1)
+CELLS_PER_ROBOT = 25
+SEEDS = range(5)
 STEPS = 20
-CSV_FIELDS = ["num_robots", "steps", "mean_step_ms", "real_time_factor",
-              "cpu_percent", "memory_mb", "memory_delta_mb", "messages_per_step"]
+REAL_TIME_MS = 1000
+CSV_FIELDS = ["scenario", "num_robots", "world_side", "seed", "steps", "mean_step_ms", "real_time_factor",
+              "cpu_percent", "memory_mb", "memory_delta_mb", "messages_per_step", "messages_per_robot"]
 
 
-def save_csv(results: list[dict], path: Path):
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with open(path, "w", newline="") as file:
-        writer = csv.DictWriter(file, fieldnames=CSV_FIELDS)
-        writer.writeheader()
-        writer.writerows(results)
+def run_one(trial: tuple[int, str, int]) -> dict:
+    seed, scenario, num_robots = trial
+    world = FIXED_WORLD if scenario == "fixed world" else world_for_density(num_robots, CELLS_PER_ROBOT)
+    measure_performance(10, FIXED_WORLD, seed=0, steps=STEPS)
+    result = measure_performance(num_robots, world, seed=seed, steps=STEPS)
+    result["scenario"] = scenario
+    result["world_side"] = world.width
+    result["seed"] = seed
+    result["messages_per_robot"] = result["messages_per_step"] / num_robots
+    return result
+
+
+def run_all() -> list[dict]:
+    trials = [(seed, scenario, n) for seed in SEEDS for scenario in SCENARIOS for n in ROBOT_COUNTS]
+    with ProcessPoolExecutor(max_workers=1, max_tasks_per_child=1) as executor:
+        return list(progress(executor.map(run_one, trials), len(trials), "Measuring swarm sizes"))
+
+
+def values(results: list[dict], scenario: str, num_robots: int, field: str) -> list[float]:
+    return [r[field] for r in results if r["scenario"] == scenario and r["num_robots"] == num_robots]
 
 
 def plot_scalability(results: list[dict], path: Path):
-    counts = [r["num_robots"] for r in results]
-    fig, (ax_time, ax_messages) = plt.subplots(1, 2, figsize=(10, 4))
-
-    ax_time.plot(counts, [r["mean_step_ms"] for r in results], marker="o")
-    ax_time.set_ylabel("mean time per step (ms)")
-
-    ax_messages.plot(counts, [r["messages_per_step"] for r in results], marker="o")
-    ax_messages.set_ylabel("messages delivered per step")
-
-    for ax in (ax_time, ax_messages):
-        ax.set_xscale("log")
-        ax.set_yscale("log")
-        ax.set_xlabel("number of robots")
-    fig.suptitle(f"Scalability, {STEPS} steps per run")
+    fig, ax = plt.subplots(figsize=(8, 4.8))
+    labels = {"fixed world": "same 50 × 50 world:\nmore and more neighbours",
+              "constant density": "world grows with the swarm:\nabout 1 neighbour per robot"}
+    for scenario, color, side in zip(SCENARIOS, ["#f47230", "#257de0"], ["bottom", "center"]):
+        times = [median(values(results, scenario, n, "mean_step_ms")) for n in ROBOT_COUNTS]
+        ax.plot(ROBOT_COUNTS, times, color=color, linewidth=2, marker="o")
+        ax.text(ROBOT_COUNTS[-1] * 1.12, times[-1], f"{times[-1]:.0f} ms\n{labels[scenario]}", color=color,
+                ha="left", va=side, fontsize=9.5, fontweight="bold")
+    shared = median(values(results, "constant density", 100, "mean_step_ms"))
+    ax.text(100, shared * 1.8, f"{shared:.1f} ms", color="#444444", ha="right", fontsize=9.5)
+    ax.axhline(REAL_TIME_MS, color="#888888", linestyle="--", linewidth=1)
+    ax.text(9, REAL_TIME_MS * 1.2, "real time: above this line, the simulation is too slow", color="#666666",
+            fontsize=9)
+    ax.set_xscale("log")
+    ax.set_yscale("log")
+    ax.set_xticks(ROBOT_COUNTS, [str(n) for n in ROBOT_COUNTS])
+    ax.set_yticks([0.1, 1, 10, 100, 1000], ["0.1", "1", "10", "100", "1000"])
+    ax.minorticks_off()
+    ax.set_xlim(8, 1100)
+    ax.set_ylim(0.03, 3000)
+    ax.set_xlabel("number of robots", color="#666666")
+    ax.set_ylabel("computing time per step (ms, log scale)", color="#666666")
+    ax.set_title(f"Computing time of one simulation step, median of {len(SEEDS)} runs", fontsize=11)
+    for border in ("top", "right"):
+        ax.spines[border].set_visible(False)
+    ax.tick_params(colors="#666666")
+    ax.grid(axis="y", color="#e6e6e6")
     fig.tight_layout()
-    fig.savefig(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(path, dpi=120)
     plt.close(fig)
 
 
 def print_summary(results: list[dict]):
-    print(f"{'robots':>7} {'ms/step':>9} {'RTF':>9} {'CPU %':>7} {'RAM MB':>8} {'+RAM MB':>8} {'msg/step':>10}")
-    for r in results:
-        cpu = "-" if r["cpu_percent"] is None else f"{r['cpu_percent']:.0f}"
-        print(f"{r['num_robots']:>7} {r['mean_step_ms']:>9.2f} {r['real_time_factor']:>9.1f} "
-              f"{cpu:>7} {r['memory_mb']:>8.1f} {r['memory_delta_mb']:>8.1f} {r['messages_per_step']:>10.0f}")
-    print("CPU % is shown only for runs of at least 0.5 s; +RAM MB is the memory added by that run.")
+    print(f"{'scenario':<17} {'robots':>6} {'world':>9} {'ms/step median (min-max)':>27} {'RTF':>8} "
+          f"{'+RAM MB':>8} {'msg/step':>9} {'msg/robot':>9}")
+    for scenario in SCENARIOS:
+        for n in ROBOT_COUNTS:
+            times = values(results, scenario, n, "mean_step_ms")
+            side = values(results, scenario, n, "world_side")[0]
+            spread = f"{median(times):.3f} ({min(times):.3f}-{max(times):.3f})"
+            rest = [median(values(results, scenario, n, field)) for field in
+                    ("real_time_factor", "memory_delta_mb", "messages_per_step", "messages_per_robot")]
+            print(f"{scenario:<17} {n:>6} {f'{side} x {side}':>9} {spread:>27} {rest[0]:>8.1f} "
+                  f"{rest[1]:>8.1f} {rest[2]:>9.1f} {rest[3]:>9.2f}")
 
 
 def main():
-    world = World(width=50, height=50, cell_size=1)
-    measurements = (measure_performance(n, world, seed=0, steps=STEPS) for n in ROBOT_COUNTS)
-    results = list(progress(measurements, len(ROBOT_COUNTS), "Measuring swarm sizes"))
-    save_csv(results, RESULTS_DIR / "scalability.csv")
+    results = run_all()
+    save_csv(results, RESULTS_DIR / "scalability.csv", fields=CSV_FIELDS)
     plot_scalability(results, RESULTS_DIR / "scalability.png")
     print_summary(results)
     print(f"Results written to {RESULTS_DIR}")

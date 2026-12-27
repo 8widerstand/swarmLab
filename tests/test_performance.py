@@ -1,7 +1,7 @@
 import pytest
 
 from swarmlab import performance
-from swarmlab.performance import measure_performance
+from swarmlab.performance import measure_performance, world_for_density
 from swarmlab.world import World
 
 KEYS = {"num_robots", "steps", "mean_step_ms", "real_time_factor",
@@ -76,3 +76,26 @@ def test_robots_all_in_range_send_n_times_n_minus_1_messages_per_step(world):
 def test_invalid_steps_raises_value_error(world, steps):
     with pytest.raises(ValueError):
         measure_performance(3, world, seed=1, steps=steps)
+
+
+@pytest.mark.parametrize("num_robots, side", [(10, 16), (100, 50), (1000, 158)])
+def test_world_for_density_keeps_the_number_of_cells_per_robot(num_robots, side):
+    world = world_for_density(num_robots, cells_per_robot=25)
+    assert (world.width, world.height, world.cell_size) == (side, side, 1)
+    assert world.total_cells() / num_robots == pytest.approx(25, rel=0.03)
+
+
+@pytest.mark.parametrize("num_robots", [0, -1, 2.5, None, True])
+def test_world_for_density_rejects_an_invalid_number_of_robots(num_robots):
+    with pytest.raises(ValueError):
+        world_for_density(num_robots, cells_per_robot=25)
+
+
+@pytest.mark.parametrize("cells_per_robot", [0, -1, None, True, "25", float("nan"), float("inf")])
+def test_world_for_density_rejects_an_invalid_density(cells_per_robot):
+    with pytest.raises(ValueError):
+        world_for_density(10, cells_per_robot)
+
+
+def test_world_for_density_is_never_empty():
+    assert world_for_density(1, cells_per_robot=0.1).total_cells() == 1
