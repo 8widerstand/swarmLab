@@ -1,4 +1,7 @@
+import math
 import time
+from numbers import Real
+
 import psutil
 
 from swarmlab.world import World
@@ -9,6 +12,16 @@ from swarmlab.metrics import Metrics
 
 # process_time() ticks every ~15 ms on Windows: below this wall time the CPU ratio is meaningless.
 MIN_CPU_WALL_TIME_S = 0.5
+
+
+def world_for_density(num_robots: int, cells_per_robot: float) -> World:
+    if not isinstance(num_robots, int) or isinstance(num_robots, bool) or num_robots < 1:
+        raise ValueError("num_robots must be an integer of at least 1")
+    if (not isinstance(cells_per_robot, Real) or isinstance(cells_per_robot, bool)
+            or not 0 < cells_per_robot < math.inf):
+        raise ValueError("cells_per_robot must be a positive number")
+    side = max(1, round(math.sqrt(num_robots * cells_per_robot)))
+    return World(width=side, height=side, cell_size=1)
 
 
 def measure_performance(num_robots: int, world: World, seed: int, steps: int, speed: float = 1.0,
@@ -47,3 +60,26 @@ def measure_performance(num_robots: int, world: World, seed: int, steps: int, sp
         "memory_delta_mb": memory_mb - memory_before_mb,
         "messages_per_step": messages_per_step,
     }
+
+
+def measure_long_run(num_robots: int, world: World, seed: int, steps: int, block: int, speed: float = 1.0,
+                     comm_range: float = 3.0, dt: float = 1.0) -> list[dict]:
+    for value in (steps, block):
+        if not isinstance(value, int) or isinstance(value, bool) or value < 1:
+            raise ValueError("steps and block must be integers of at least 1")
+    if steps % block != 0:
+        raise ValueError("steps must be a multiple of block")
+    robots = create_random_robots(num_robots, world, speed, seed)
+    simulation = Simulation(world, robots, Comms(comm_range), Metrics(), dt)
+    results = []
+    for first_step in range(1, steps + 1, block):
+        start = time.perf_counter()
+        for _ in range(block):
+            simulation.step()
+        results.append({
+            "first_step": first_step,
+            "last_step": first_step + block - 1,
+            "mean_step_ms": (time.perf_counter() - start) / block * 1000,
+            "mean_cells_known": sum(len(robot.mapped_cells) for robot in robots) / num_robots,
+        })
+    return results

@@ -90,17 +90,29 @@ Frontier robots are faster for every range, and the gain grows with the range. W
 
 ### Scalability
 
-How does the simulator behave with up to 1000 robots (50 × 50 cells, dt 1)?
+How does the simulator behave with up to 1000 robots (dt 1)? Two cases are compared: the same 50 × 50 world for every swarm, where robots get more and more neighbours, and a world that grows with the swarm (25 cells per robot).
 
-![Mean time per step and messages delivered per step versus number of robots, log-log scale](docs/results/scalability.png)
+![Computing time of one simulation step, over the first 20 steps, versus number of robots, log scale: with 1000 robots, 423 ms in the same 50 × 50 world and 100 ms when the world grows with the swarm, both below the real-time limit of 1000 ms](docs/results/scalability.png)
 
-| Robots | Wall-clock time per step | Real-time factor | Messages per step |
-|---|---|---|---|
-| 10 | 0.05 ms | 20 507 | 0.9 |
-| 100 | 1.74 ms | 574 | 99 |
-| 1000 | 386 ms | 2.6 | 10 724 |
+Over the first 20 steps:
 
-With 10 times more robots in the same area, there are about 100 times more messages. With 1000 robots, the simulation still runs 2.6 times faster than real time on a laptop; the all-pairs communication check is the likely bottleneck ([details](docs/experiments.md#scalability)).
+| Robots | Time per step, same world | Messages per robot per step | Time per step, constant density | Messages per robot per step |
+|---|---|---|---|---|
+| 10 | 0.05 ms | 0.1 | 0.07 ms | 0.8 |
+| 100 | 1.8 ms | 1.0 | 1.8 ms | 1.0 |
+| 1000 | 423 ms | 10.7 | 100 ms | 1.1 |
+
+At constant density, 10 times more robots (100 to 1000) need about 54 times more computing time, mostly because every pair of robots is checked for communication. In the same world the time grows even more, because robots also exchange many more and larger maps.
+
+Longer runs are much slower, because each message holds the whole map of the sender, and the maps grow. With 1000 robots:
+
+| Steps | Time per step, same world | Time per step, constant density |
+|---|---|---|
+| 1 to 20 | 650 ms | 102 ms |
+| 41 to 60 | 1583 ms | 757 ms |
+| 81 to 100 | 1387 ms | 3037 ms |
+
+So 1000 robots run faster than real time (1000 ms per step) only at the beginning of a run. Sending only the new cells instead of the whole map is the next improvement to test. The times for 1000 robots vary by up to a factor of 2 from run to run on the laptop used, which is why the first 20 steps in the same world take 423 ms in one table and 650 ms in the other ([details](docs/experiments.md#scalability)).
 
 ### Soil mapping with a Gaussian process
 
