@@ -19,8 +19,7 @@ class Metrics:
 
         for robot in robots:
             total_known += len(robot.mapped_cells)
-            for mapped_cell in robot.mapped_cells:
-                total_mapped_cells.add(mapped_cell)
+            total_mapped_cells.update(robot.mapped_cells)
 
         self.coverage = len(total_mapped_cells) / world.total_cells()
         self.knowledge = total_known / (len(robots) * world.total_cells()) if robots else 0.0

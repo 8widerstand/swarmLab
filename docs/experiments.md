@@ -71,40 +71,51 @@ With more robots in the same world, two things change at once: the number of rob
 
 Setup: comm range 3 cells, speed 1 cell per time unit, dt 1 time unit, 20 steps per run, 5 seeds per configuration, and a longer run of 100 steps with 1000 robots and 3 seeds. The runs are done one after the other, each in its own process. Times measured on a laptop, Windows 11, Python 3.14; they depend on the machine.
 
-![Computing time of one simulation step, over the first 20 steps, versus number of robots, log scale: with 1000 robots, 423 ms in the same 50 × 50 world and 100 ms when the world grows with the swarm, both below the real-time limit of 1000 ms](results/scalability.png)
+![Computing time of one simulation step, over the first 20 steps, versus number of robots, log scale: with 1000 robots, 356 ms in the same 50 × 50 world and 98 ms when the world grows with the swarm, both below the real-time limit of 1000 ms](results/scalability.png)
 
 Over the first 20 steps:
 
 | Case | Robots | World | Time per step, median (min to max) | Real-time factor (simulated time / wall-clock time), median | Messages per robot per step | Memory added by the run, median |
 |---|---|---|---|---|---|---|
-| same world | 10 | 50 × 50 | 0.05 ms (0.04 to 0.06) | 21 259 | 0.1 | less than 0.1 MB |
-| same world | 100 | 50 × 50 | 1.80 ms (1.79 to 1.86) | 554 | 1.0 | 2.2 MB |
-| same world | 1000 | 50 × 50 | 423 ms (408 to 598) | 2.4 | 10.7 | 130 MB |
-| constant density | 10 | 16 × 16 | 0.07 ms (0.06 to 0.07) | 15 240 | 0.8 | less than 0.1 MB |
-| constant density | 100 | 50 × 50 | 1.84 ms (1.80 to 2.03) | 543 | 1.0 | 2.1 MB |
-| constant density | 1000 | 158 × 158 | 100 ms (97 to 102) | 10.0 | 1.1 | 30 MB |
+| same world | 10 | 50 × 50 | 0.04 ms (0.04 to 0.04) | 27 289 | 0.1 | less than 0.1 MB |
+| same world | 100 | 50 × 50 | 1.48 ms (1.41 to 1.49) | 675 | 1.0 | 2.0 MB |
+| same world | 1000 | 50 × 50 | 356 ms (345 to 365) | 2.8 | 10.7 | 130 MB |
+| constant density | 10 | 16 × 16 | 0.04 ms (0.04 to 0.05) | 23 167 | 0.8 | less than 0.1 MB |
+| constant density | 100 | 50 × 50 | 1.46 ms (1.36 to 1.61) | 684 | 1.0 | 2.0 MB |
+| constant density | 1000 | 158 × 158 | 98 ms (97 to 99) | 10.2 | 1.1 | 29 MB |
 
 The real-time factor counts one time unit as one second.
 
-**Constant density, first 20 steps.** From 100 to 1000 robots, the time per step grows 54 times, although each robot keeps about one neighbour in range. The number of pairs of robots grows 100 times, and every pair is checked for communication at every step. In a separate timing of each part of a step (not part of the script), this check took more than 80 % of the time with 1000 robots.
+**Constant density, first 20 steps.** From 100 to 1000 robots, the time per step grows 67 times, although each robot keeps about one neighbour in range. The number of pairs of robots grows 100 times, and every pair is checked for communication at every step. In a separate timing of each part of a step (not part of the script), this check took more than 80 % of the time with 1000 robots.
 
-**Same world, first 20 steps.** From 100 to 1000 robots, the number of messages per step grows about 100 times, and the time per step 234 times. The number of pairs to check is the same as at constant density, so this check explains at most about 100 of the 423 ms. In the same separate timing, most of the time went into creating and merging the maps and into the metrics: a message held 981 cells on average, against 85 at constant density.
+**Same world, first 20 steps.** From 100 to 1000 robots, the number of messages per step grows about 100 times, and the time per step 240 times. The number of pairs to check is the same as at constant density, so this check explains at most about 100 of the 356 ms. Most of the rest goes into creating and merging the maps: a message held 981 cells on average, against 85 at constant density.
 
-**Longer runs.** Each message holds the whole map of the sender, so the time per step grows with the maps. With 1000 robots, median (min to max) over 3 seeds:
+**Longer runs.** The time per step grows with the maps, because each message holds the whole map of the sender and the metrics are computed from all the maps. With 1000 robots, median (min to max) over 3 seeds:
 
 | Steps | Same world, time per step | Same world, cells known per robot at the end | Constant density, time per step | Constant density, cells known per robot at the end |
 |---|---|---|---|---|
-| 1 to 20 | 650 ms (434 to 766) | 2334 of 2500 | 102 ms (101 to 115) | 213 of 24 964 |
-| 21 to 40 | 1384 ms (925 to 1495) | 2500 of 2500 | 323 ms (266 to 362) | 1117 of 24 964 |
-| 41 to 60 | 1583 ms (929 to 1662) | 2500 of 2500 | 757 ms (463 to 936) | 3146 of 24 964 |
-| 61 to 80 | 1622 ms (968 to 1722) | 2500 of 2500 | 1684 ms (1011 to 2171) | 6178 of 24 964 |
-| 81 to 100 | 1387 ms (1259 to 1612) | 2500 of 2500 | 3037 ms (2668 to 3527) | 9760 of 24 964 |
+| 1 to 20 | 358 ms (356 to 363) | 2334 of 2500 | 97 ms (96 to 116) | 213 of 24 964 |
+| 21 to 40 | 755 ms (754 to 775) | 2500 of 2500 | 168 ms (165 to 199) | 1117 of 24 964 |
+| 41 to 60 | 765 ms (743 to 789) | 2500 of 2500 | 339 ms (331 to 350) | 3146 of 24 964 |
+| 61 to 80 | 773 ms (757 to 1077) | 2500 of 2500 | 568 ms (566 to 581) | 6178 of 24 964 |
+| 81 to 100 | 771 ms (759 to 1010) | 2500 of 2500 | 927 ms (914 to 1089) | 9760 of 24 964 |
 
-In the same world, every robot soon knows the whole map, so the time stops growing. At constant density the world is 10 times larger and the maps are still growing after 100 steps: for all 3 seeds, steps 81 to 100 are 1.9 to 2.4 times slower than in the same world, and slower than real time. The advantage of constant density over the first 20 steps therefore does not last. Checking only nearby robots would mostly speed up the beginning of a run; for longer runs, sending only the new cells should help more (not tested yet).
+In the same world, every robot soon knows the whole map, so the time stops growing. At constant density the world is 10 times larger and the maps are still growing after 100 steps: the time per step exceeds the one in the same world for steps 81 to 100. The median stays below real time (1000 ms) for all 100 steps, but only just at the end: single runs reach 1089 ms, and longer runs would be slower than real time.
 
-**Limits.** With 10 robots, the small world has a larger share of robots near an edge, so they have fewer neighbours: the density is constant, but the number of messages per robot is not exactly. The time for 1000 robots in the same world depends strongly on the state of the laptop: in three earlier series of 5 runs, the median was between 456 and 722 ms, against 102 to 104 ms at constant density. This is also why the first 20 steps take 423 ms in the first table and 650 ms in the second.
+**Faster metrics.** The first version of `Metrics.update` added every known cell of every robot to a set, one by one: about half of the time of a step for steps 81 to 100 at constant density. Merging whole sets instead gives the same values and is about 5 times faster for this part. To compare both versions fairly, both were run at every step of the same simulations (separate check, not part of the script; 1000 robots, median and range over 3 seeds):
 
-Reproduce: `.venv\Scripts\python examples/run_scalability.py`, about 10 to 15 minutes (raw data: [results/scalability.csv](results/scalability.csv), [results/scalability_long.csv](results/scalability_long.csv)).
+| Steps | World | Time per step before | Time per step after | Speed-up |
+|---|---|---|---|---|
+| 1 to 20 | same world | 463 ms | 376 ms | 1.23 (1.23 to 1.26) |
+| 81 to 100 | same world | 1278 ms | 1026 ms | 1.25 (1.25 to 1.27) |
+| 1 to 20 | constant density | 114 ms | 108 ms | 1.06 (1.06 to 1.06) |
+| 81 to 100 | constant density | 1863 ms | 1085 ms | 1.72 (1.67 to 1.80) |
+
+After this change, the metrics take about 20 % of the time for steps 81 to 100 at constant density. Most of the rest goes into creating and merging the maps, so sending only the new cells is the next improvement to test.
+
+**Limits.** With 10 robots, the small world has a larger share of robots near an edge, so they have fewer neighbours: the density is constant, but the number of messages per robot is not exactly. The times for 1000 robots vary by up to a factor of 2 with the state of the laptop: the comparison above was made at a slower moment than the other tables, so only its speed-ups should be compared, not its times.
+
+Reproduce: `.venv\Scripts\python examples/run_scalability.py`, about 7 to 15 minutes (raw data: [results/scalability.csv](results/scalability.csv), [results/scalability_long.csv](results/scalability_long.csv)).
 
 ## Soil mapping with a Gaussian process
 

@@ -148,3 +148,22 @@ def test_knowledge_time_is_recorded_once_when_target_is_reached(world):
 def test_invalid_target_coverage_raises_value_error(target):
     with pytest.raises(ValueError):
         Metrics(target_coverage=target)
+
+
+def test_overlapping_maps_give_the_right_coverage_and_knowledge(world):
+    a = make_robot(world, 1, (0.5, 0.5), (1.5, 0.5))
+    b = make_robot(world, 2, (1.5, 0.5), (0.5, 1.5))
+    metrics = Metrics()
+    metrics.update([a, b], world, time=1)
+    assert metrics.coverage == pytest.approx(0.75)
+    assert metrics.knowledge == pytest.approx(0.5)
+
+
+def test_update_does_not_change_the_maps_of_the_robots(world):
+    a = make_robot(world, 1, (0.5, 0.5))
+    b = make_robot(world, 2, (1.5, 1.5))
+    metrics = Metrics()
+    metrics.update([a, b], world, time=1)
+    metrics.update([a, b], world, time=2)
+    assert a.mapped_cells == {world.cell_at(Vector2D(0.5, 0.5))}
+    assert b.mapped_cells == {world.cell_at(Vector2D(1.5, 1.5))}
