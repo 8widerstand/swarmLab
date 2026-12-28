@@ -2,7 +2,14 @@
 
 [![Continuous integration tests](https://github.com/8widerstand/swarmLab/actions/workflows/tests.yml/badge.svg)](https://github.com/8widerstand/swarmLab/actions)
 
-A Python simulation framework for cooperative multi-robot mapping.
+A Python simulation framework for cooperative multi-robot mapping: robots explore a field, share what they have mapped, and the framework measures how well the team works.
+
+**Main results**
+
+- **Communication**: 50 robots that share their maps know 80 % of the field after 13.4 time units on average; without communication, they do not reach it in 200 ([more](#communication-spreads-the-map-faster)).
+- **Bad radio link**: with 90 % of the messages lost, 50 robots still reach 80 %, but need 44 % more time ([more](#losing-messages)).
+- **Scalability**: 1000 robots run at about real-time speed on a laptop over 100 steps ([more](#scalability)).
+- **Co-design**: a hand-written genetic algorithm finds the best of 408 designs in 10 of 10 runs, with about 95 evaluations per run ([more](#co-design-with-a-genetic-algorithm)).
 
 ## 1. Problem
 
@@ -17,14 +24,16 @@ Testing this with real robots is expensive, slow and risky, especially with 100 
 ### Core engine
 1. **Movement**: design and implement how a robot moves.
 2. **Time and world**: advance the simulation step by step and manage all robots in a shared area.
-3. **Communication**: let robots exchange information (mapped areas, positions).
+3. **Communication**: let robots share the cells they have mapped with the robots in range.
 4. **Measurements**: measure mission time, coverage (%) and errors.
 5. **Visualisation**: show the simulation as a Matplotlib animation.
 
 ### Experiments built on the engine
 1. **Scalability**: how do coverage and communication behave with 10, 100 and 1000 robots?
-2. **Soil mapping**: estimate a soil property map from the robots' samples (Gaussian process regression, iSDAsoil Ethiopia data).
-3. **Co-design optimisation**: use a genetic algorithm to find the best combination of robot parameters (for example, number of robots, communication range, speed or battery).
+2. **Message loss**: how much does an unreliable radio link slow the swarm down?
+3. **Exploration strategy**: is it better to move at random or towards unknown cells?
+4. **Soil mapping**: estimate a soil property map from the robots' samples (Gaussian process regression, iSDAsoil Ethiopia data).
+5. **Co-design optimisation**: use a genetic algorithm to find the best combination of robot parameters (for example, number of robots, communication range, speed or battery).
 
 ## 3. Scope
 
@@ -34,7 +43,7 @@ Testing this with real robots is expensive, slow and risky, especially with 100 
 
 ## 4. Design
 
-The algorithms only depend on the abstract `Robot` interface. A simulated robot and a real drone are two implementations of the same interface, so moving to real hardware means adding one class without changing the rest of the code.
+The algorithms only depend on the abstract `Robot` interface. The simulated robots implement it today. `DroneRobot`, in the diagram, stands for a future real drone and is not written yet: the interface is meant to let such a class be added without changing the algorithms.
 
 Two simulated behaviours exist: a `SimRobot` moves in a straight line and bounces off the edges, and a `FrontierRobot` heads to the nearest cell it does not know yet.
 
@@ -72,7 +81,7 @@ What happens when the radio link is bad?
 | 90 % | 75.6 time units (+4 %) | 19.8 time units (+44 %) |
 | 99 % | 116.4 time units (+60 %) | 34.2 time units (+149 %) |
 
-The swarm still reaches 80 % in every run, because each message contains the whole map and robots send 10 messages per time unit: the next one that arrives makes up for the lost ones. The larger swarm is more sensitive in proportion, but always faster ([details](docs/experiments.md#losing-messages)).
+The swarm still reaches 80 % in every run, because each message contains the whole map and robots send 10 messages per time unit: the next one that arrives makes up for the lost ones. The larger swarm is more sensitive in proportion, but always faster. The times without loss differ slightly from the previous section, because they are averaged over 10 seeds instead of 5 ([details](docs/experiments.md#losing-messages)).
 
 ### Steering towards unknown cells
 
@@ -142,7 +151,7 @@ The battery decides which designs work: with the smallest one, no design reaches
 
 ## 6. Workflow
 
-Setup (once):
+Python 3.12 or newer is needed. Setup on Windows (once):
 
 ```powershell
 python -m venv .venv
@@ -150,7 +159,15 @@ python -m venv .venv
 .venv\Scripts\python -m pip install -e .
 ```
 
-Run the tests, the demo and the experiments:
+Setup on Linux and macOS (once):
+
+```bash
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python -m pip install -e .
+```
+
+Run the tests, the demo and the experiments (on Linux and macOS, write `.venv/bin/python` instead of `.venv\Scripts\python`):
 
 ```powershell
 .venv\Scripts\python -m pytest
