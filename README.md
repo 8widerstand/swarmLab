@@ -8,7 +8,7 @@ A Python simulation framework for cooperative multi-robot mapping: robots explor
 
 - **Communication**: 50 robots that share their maps know 80 % of the field after 13.4 time units on average; without communication, they do not reach it in 200 ([more](#communication-spreads-the-map-faster)).
 - **Bad radio link**: with 90 % of the messages lost, 50 robots still reach 80 %, but need 44 % more time ([more](#losing-messages)).
-- **Scalability**: 1000 robots run at about real-time speed on a laptop over 100 steps ([more](#scalability)).
+- **Scalability**: 1000 robots run at about real-time speed on a laptop over 100 steps of 1 time unit each; the other results use steps of 0.1 ([more](#scalability)).
 - **Co-design**: a hand-written genetic algorithm finds the best of 408 designs in 10 of 10 runs, with about 95 evaluations per run ([more](#co-design-with-a-genetic-algorithm)).
 
 ## 1. Problem
