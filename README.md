@@ -167,7 +167,21 @@ python3 -m venv .venv
 .venv/bin/python -m pip install -e .
 ```
 
-Run the tests, the demo and the experiments (on Linux and macOS, write `.venv/bin/python` instead of `.venv\Scripts\python`):
+Try your own swarm (on Linux and macOS, write `.venv/bin/python` instead of `.venv\Scripts\python`, here and below):
+
+```powershell
+.venv\Scripts\python -m swarmlab --robots 50 --loss 0.9 --seeds 10
+```
+
+```
+50 robots (random), comm range 3, speed 1, 90 % of the messages lost, 20 x 20 cells
+80 % knowledge reached in 10 of 10 runs
+Mean time: 19.8 time units
+```
+
+The other options are `--comm-range`, `--speed`, `--strategy` and `--size`; `--help` explains them all.
+
+Run the tests, the demo and the experiments:
 
 ```powershell
 .venv\Scripts\python -m pytest
