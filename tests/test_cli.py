@@ -100,6 +100,7 @@ def test_both_strategies_run(strategy, capsys):
     ("--loss", "1.5"), ("--loss", "-0.1"), ("--loss", "nan"),
     ("--comm-range", "-1"), ("--comm-range", "nan"),
     ("--speed", "0"), ("--speed", "-1"), ("--speed", "nan"), ("--speed", "inf"),
+    ("--speed", "10.1"), ("--speed", "60"),
     ("--strategy", "clever"),
 ])
 def test_impossible_value_gives_a_clear_message(option, value, calls, capsys):
@@ -110,9 +111,20 @@ def test_impossible_value_gives_a_clear_message(option, value, calls, capsys):
     assert calls == []
 
 
+def test_speed_that_would_skip_cells_is_refused_with_the_reason(calls, capsys):
+    with pytest.raises(SystemExit):
+        cli.main(["--speed", "60"])
+    assert "60 is more than 10, so robots would skip cells" in capsys.readouterr().err
+
+
+def test_speed_of_one_cell_per_step_is_accepted(calls):
+    cli.main(["--speed", "10"])
+    assert calls[0]["speed"] == 10
+
+
 def test_error_raised_by_the_simulation_gives_a_clear_message(capsys):
     with pytest.raises(SystemExit) as error:
-        cli.main(["--speed", "1000", *SMALL])
+        cli.main(["--speed", "9", "--size", "1"])
     assert error.value.code == 2
     assert "reduce its speed" in capsys.readouterr().err
 

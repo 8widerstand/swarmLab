@@ -8,6 +8,7 @@ from swarmlab.world import World
 DT = 0.1
 MAX_STEPS = 2000
 TARGET = 0.8
+MAX_SPEED = 1 / DT
 
 
 def positive_int(text: str) -> int:
@@ -20,10 +21,12 @@ def positive_int(text: str) -> int:
     return value
 
 
-def positive_number(text: str) -> float:
+def speed(text: str) -> float:
     value = _to_float(text)
     if not 0 < value < math.inf:
         raise argparse.ArgumentTypeError(f"{text} is not a number greater than 0")
+    if value > MAX_SPEED:
+        raise argparse.ArgumentTypeError(f"{text} is more than {MAX_SPEED:g}, so robots would skip cells")
     return value
 
 
@@ -60,8 +63,8 @@ def create_parser() -> argparse.ArgumentParser:
                         help="communication range in cells; 0 for no communication, inf for unlimited")
     parser.add_argument("--loss", type=share, default=0.0, metavar="SHARE",
                         help="share of the messages lost, from 0 to 1")
-    parser.add_argument("--speed", type=positive_number, default=1.0, metavar="SPEED",
-                        help="speed in cells per time unit")
+    parser.add_argument("--speed", type=speed, default=1.0, metavar="SPEED",
+                        help=f"speed in cells per time unit, at most {MAX_SPEED:g}")
     parser.add_argument("--strategy", choices=["random", "frontier"], default="random",
                         help="random: straight lines; frontier: towards the nearest unknown cell")
     parser.add_argument("--size", type=positive_int, default=20, metavar="CELLS",
